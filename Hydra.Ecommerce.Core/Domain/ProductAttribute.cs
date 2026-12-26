@@ -19,7 +19,7 @@ public class ProductAttribute : BaseEntity<int>
     /// <summary>
     /// 
     /// </summary>
-    public AttributeType AttributeType { get; set; }
+    public int AttributeType { get; set; }
 
     /// <summary>
     /// 

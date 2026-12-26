@@ -8,12 +8,14 @@ namespace Hydra.Product.Core.Interfaces
 {
     public interface IProductAttributeService
     {
+        int? FindTypeId(string key);
+
         /// <summary>
         /// 
         /// </summary>
         /// <param name="attributeTypes"></param>
         /// <returns></returns>
-        Result<List<ProductAttributeModel>> GetPublishedAttributeByAttributeTypesList(AttributeType[] attributeTypes);
+        Result<List<ProductAttributeModel>> GetPublishedAttributeByAttributeTypesList(int[] attributeTypes);
         /// <summary>
         /// 
         /// </summary>

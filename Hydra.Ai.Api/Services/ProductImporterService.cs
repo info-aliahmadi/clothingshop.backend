@@ -1011,7 +1011,7 @@ Return ONLY a valid JSON object matching this exact schema:
             var isFa = targetLanguage == "fa" || targetLanguage == "auto";
 
             var ageRanges = _productAttributeService.GetPublishedAttributeByAttributeTypesList(
-                new[] { Hydra.Ecommerce.Core.Enums.AttributeType.AgeRange });
+                new[] { _productAttributeService.FindTypeId("agerange") ?? -1 });
             var ageKeys = ageRanges.Data?.Select(a => a.Key).ToArray() ?? Array.Empty<string>();
             var systemPrompt = $@"You are an e-commerce product editor and SEO specialist. {_catalog.Introduction}
 
@@ -1346,7 +1346,7 @@ Return ONLY a valid JSON object matching this exact schema:
             try
             {
                 var res = _productAttributeService.GetPublishedAttributeByAttributeTypesList(
-                    new[] { Hydra.Ecommerce.Core.Enums.AttributeType.AgeRange });
+                    new[] { _productAttributeService.FindTypeId("agerange") ?? -1 });
                 if (res.Succeeded && res.Data != null)
                 {
                     var match = res.Data.FirstOrDefault(a =>

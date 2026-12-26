@@ -24,12 +24,15 @@ namespace Hydra.Product.Api.Services
             _commandRepository = commandRepository;
         }
 
+        public int? FindTypeId(string key) => _queryRepository.Table<ProductAttributeType>()
+            .Where(type => type.Key == key).Select(type => (int?)type.Id).SingleOrDefault();
+
         /// <summary>
         /// 
         /// </summary>
         /// <param name="attributeTypes"></param>
         /// <returns></returns>
-        public Result<List<ProductAttributeModel>> GetPublishedAttributeByAttributeTypesList(AttributeType[] attributeTypes)
+        public Result<List<ProductAttributeModel>> GetPublishedAttributeByAttributeTypesList(int[] attributeTypes)
         {
             var result = new Result<List<ProductAttributeModel>>();
             var list = _queryRepository.Table<ProductAttribute>().Where(x => attributeTypes.Contains(x.AttributeType))
@@ -150,7 +153,15 @@ namespace Hydra.Product.Api.Services
             var result = new Result<ProductAttributeModel>();
             try
             {
-                var isExist = await _queryRepository.Table<ProductAttribute>().AnyAsync(x => x.Id != productAttributeModel.Id && x.DisplayName == productAttributeModel.DisplayName);
+                if (!await _queryRepository.Table<ProductAttributeType>().AnyAsync(t => t.Id == productAttributeModel.AttributeType))
+                {
+                    result.Status = ResultStatusEnum.InvalidValidation;
+                    result.Message = "Unknown attribute type.";
+                    return result;
+                }
+                var isExist = await _queryRepository.Table<ProductAttribute>().AnyAsync(x =>
+                    x.Id != productAttributeModel.Id && (x.Key == productAttributeModel.Key ||
+                    (x.AttributeType == productAttributeModel.AttributeType && x.DisplayName == productAttributeModel.DisplayName)));
                 if (isExist)
                 {
                     result.Status = ResultStatusEnum.ItsDuplicate;
@@ -205,7 +216,15 @@ namespace Hydra.Product.Api.Services
                     result.Message = _sharedlocalizer["ProductAttributeNotFound"];
                     return result;
                 }
-                var isExist = await _queryRepository.Table<ProductAttribute>().AnyAsync(x => x.Id != productAttributeModel.Id && x.DisplayName == productAttribute.DisplayName);
+                if (!await _queryRepository.Table<ProductAttributeType>().AnyAsync(t => t.Id == productAttributeModel.AttributeType))
+                {
+                    result.Status = ResultStatusEnum.InvalidValidation;
+                    result.Message = "Unknown attribute type.";
+                    return result;
+                }
+                var isExist = await _queryRepository.Table<ProductAttribute>().AnyAsync(x =>
+                    x.Id != productAttributeModel.Id && (x.Key == productAttributeModel.Key ||
+                    (x.AttributeType == productAttributeModel.AttributeType && x.DisplayName == productAttributeModel.DisplayName)));
                 if (isExist)
                 {
                     result.Status = ResultStatusEnum.ItsDuplicate;

@@ -42,7 +42,7 @@ namespace Hydra.Product.Core.Models
         /// <summary>
         /// 
         /// </summary>
-        public AttributeType AttributeType { get; set; }
+        public int AttributeType { get; set; }
 
         /// <summary>
         /// 

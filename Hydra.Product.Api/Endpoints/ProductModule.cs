@@ -54,6 +54,11 @@ namespace Hydra.Product.Api.Endpoints
             endpoints.MapGet(API_SCHEMA + "/GetFeaturedCategories", CategoryHandler.GetPublishedFeaturedCategories).AllowAnonymous();
 
 
+            endpoints.MapGet(API_SCHEMA + "/GetAttributeTypes", AttributeTypeHandler.List).AllowAnonymous();
+            endpoints.MapPost(API_SCHEMA + "/SaveAttributeType", AttributeTypeHandler.Save)
+                .RequirePermission(EcommercePermissionTypes.SALE_PRODUCT_ATTRIBUTE_MANAGEMENT);
+            endpoints.MapPost(API_SCHEMA + "/DeleteAttributeType", AttributeTypeHandler.Delete)
+                .RequirePermission(EcommercePermissionTypes.SALE_PRODUCT_ATTRIBUTE_MANAGEMENT);
             endpoints.MapGet(API_SCHEMA + "/GetShoppingPreferences", ProductAttributeHandler.GetShoppingPreferences).AllowAnonymous();
             endpoints.MapGet(API_SCHEMA + "/GetProductAttributesByType", ProductAttributeHandler.GetPublishedAttributeByAttributeType).AllowAnonymous();
             endpoints.MapGet(API_SCHEMA + "/GetProductAttributes", ProductAttributeHandler.GetPublishedProductAttributes).AllowAnonymous();

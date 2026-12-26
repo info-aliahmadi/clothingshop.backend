@@ -45,7 +45,9 @@ namespace Hydra.Ai.Api.Services
 
 
         private readonly CatalogContext _catalog;
-        private readonly AttributeType _preferenceType;
+        private readonly string _preferenceKey;
+        private readonly Lazy<int> _preferenceId;
+        private readonly Lazy<int> _ageId;
 
         public AiGiftFinderService(
             CatalogContext catalog,
@@ -65,7 +67,9 @@ namespace Hydra.Ai.Api.Services
             _cache = cache;
             _aiSettingService = aiSettingService;
             _catalog = catalog;
-            _preferenceType = grouping.Attribute;
+            _preferenceKey = grouping.Key;
+            _preferenceId = new(() => productAttributeService.FindTypeId(_preferenceKey) ?? -1);
+            _ageId = new(() => productAttributeService.FindTypeId("agerange") ?? -1);
             _logger = logger;
         }
 
@@ -179,7 +183,7 @@ namespace Hydra.Ai.Api.Services
                 ? string.Join(",", request.PreferredCategoryIds.OrderBy(c => c))
                 : string.Empty;
 
-            var rawKey = $"{_preferenceType}|{_catalog.Introduction}|{q}|{age}|{months}|{growth}|{categories}|{minP}|{maxP}|{lang}|{take}";
+            var rawKey = $"{_preferenceKey}|{_catalog.Introduction}|{q}|{age}|{months}|{growth}|{categories}|{minP}|{maxP}|{lang}|{take}";
 
             using var sha = SHA256.Create();
             var hashBytes = sha.ComputeHash(Encoding.UTF8.GetBytes(rawKey));
@@ -191,12 +195,12 @@ namespace Hydra.Ai.Api.Services
         {
             var storeAttributes = GetStoreAttributes();
             var growthAttributes = storeAttributes
-                .Where(a => a.AttributeType == _preferenceType)
+                .Where(a => a.AttributeType == _preferenceId.Value)
                 .OrderBy(a => a.DisplayOrder)
                 .ToList();
 
             var ageAttributes = storeAttributes
-                .Where(a => a.AttributeType == AttributeType.AgeRange)
+                .Where(a => a.AttributeType == _ageId.Value)
                 .OrderBy(a => a.DisplayOrder)
                 .ToList();
 
@@ -206,7 +210,7 @@ namespace Hydra.Ai.Api.Services
             var ageKeys = string.Join(", ", ageAttributes.Select(a => a.Key));
             var systemPrompt = $@"You are a shopping assistant. {_catalog.Introduction}
 Analyze the query in English, Persian or Arabic. Return only valid JSON.
-Available {_preferenceType} preferences (return these keys in styleKeys):
+Available {_preferenceKey} preferences (return these keys in styleKeys):
 {growthContext}
 Available age ranges: {ageKeys}
 Use only supplied catalog keys. For missing or irrelevant attributes use null or an empty array.
@@ -317,7 +321,7 @@ Include only explicit usage, fit or care constraints in fitNotes in the query la
                 var targetGrowthKeys = new HashSet<string>(criteria.GrowthAreaKeys, StringComparer.OrdinalIgnoreCase);
                 items = items
                     .OrderByDescending(p => (p.Attributes ?? []).Count(a =>
-                        a.AttributeType == _preferenceType && targetGrowthKeys.Contains(a.Key)))
+                        a.AttributeType == _preferenceId.Value && targetGrowthKeys.Contains(a.Key)))
                     .ThenByDescending(p => p.ApprovedTotalReviews > 0 ? (double)p.ApprovedRatingSum / p.ApprovedTotalReviews : 0)
                     .ToList();
             }
@@ -396,7 +400,7 @@ Include only explicit usage, fit or care constraints in fitNotes in the query la
                 p.Name,
                 p.ShortDescription,
                 Categories = p.Categories?.Select(c => c.Name).ToList(),
-                Attributes = p.Attributes?.Select(a => $"{a.AttributeType}: {a.DisplayName}").ToList(),
+                Attributes = p.Attributes?.Select(a => a.DisplayName).ToList(),
                 Keywords = p.MetaKeywords
             }).ToList();
 
@@ -408,7 +412,7 @@ Include only explicit usage, fit or care constraints in fitNotes in the query la
 
             var systemPrompt = $@"You are a warm, knowledgeable shopping assistant. {_catalog.Introduction}
 Age range: {criteria.AgeRangeLabel ?? criteria.AgeRangeKey ?? "not specified"}.
-Target {_preferenceType}: {growthAreasText}.
+Target {_preferenceKey}: {growthAreasText}.
 Language to reply in: {replyLang}.
 
 Choose up to {take} products from the catalog. Explain each match using the supplied attributes and user preferences. Skip contradictory products.
@@ -484,7 +488,7 @@ Output strictly valid JSON.";
             try
             {
                 var res = _productAttributeService.GetPublishedAttributeByAttributeTypesList(
-                    new[] { AttributeType.AgeRange, _preferenceType });
+                    new[] { _ageId.Value, _preferenceId.Value });
                 return res.Succeeded && res.Data != null ? res.Data : new List<ProductAttributeModel>();
             }
             catch (Exception ex)

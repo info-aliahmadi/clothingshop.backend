@@ -1,5 +1,4 @@
 ﻿using System.Security.Claims;
-using Hydra.Ecommerce.Core.Enums;
 using Hydra.Kernel.GeneralModels;
 using Hydra.Product.Core.Interfaces;
 using Hydra.Product.Core.Models;
@@ -12,7 +11,7 @@ namespace Hydra.Product.Api.Handler
     {
         public static IResult GetShoppingPreferences(
             IProductAttributeService service, Hydra.Ecommerce.Core.CatalogGrouping grouping)
-            => Results.Ok(service.GetPublishedAttributeByAttributeTypesList(new[] { grouping.Attribute }));
+            => Results.Ok(service.GetPublishedAttributeByAttributeTypesList(new[] { service.FindTypeId(grouping.Key) ?? -1 }));
 
         /// <summary>
         ///
@@ -20,11 +19,15 @@ namespace Hydra.Product.Api.Handler
         /// <param name="productAttributeService"></param>
         /// <param name="dataGrid"></param>
         /// <returns></returns>
-        public static async Task<IResult> GetPublishedAttributeByAttributeType(IProductAttributeService productAttributeService, string attributeTypes)
+        public static IResult GetPublishedAttributeByAttributeType(IProductAttributeService productAttributeService, string attributeTypes)
         {
-                var attributeTypesEnums = attributeTypes.Split(',').Select(x=>(AttributeType)int.Parse(x)).ToArray();
-                var result = productAttributeService.GetPublishedAttributeByAttributeTypesList(attributeTypesEnums);
-                return Results.Ok(result);
+            var ids = new List<int>();
+            foreach (var value in attributeTypes.Split(','))
+            {
+                if (!int.TryParse(value, out var id) || id < 0) return Results.BadRequest();
+                ids.Add(id);
+            }
+            return Results.Ok(productAttributeService.GetPublishedAttributeByAttributeTypesList(ids.ToArray()));
         }
         /// <summary>
         ///

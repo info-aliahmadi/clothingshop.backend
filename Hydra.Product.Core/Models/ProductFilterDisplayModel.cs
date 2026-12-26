@@ -38,7 +38,7 @@ namespace Hydra.Product.Core.Models
         /// 
         /// </summary>
         /// <returns></returns>
-        public List<AttributeType>? AttributeTypes { get; set; } = new();
+        public List<int>? AttributeTypes { get; set; } = new();
 
         /// <summary>
         /// 

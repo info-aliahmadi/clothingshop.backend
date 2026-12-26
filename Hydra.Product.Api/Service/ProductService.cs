@@ -22,7 +22,7 @@ namespace Hydra.Product.Api.Services
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
         private readonly IServiceScopeFactory? _serviceScopeFactory;
 
-        private readonly AttributeType _groupingAttribute;
+        private readonly string _groupingKey;
 
         public ProductService(
             Hydra.Ecommerce.Core.CatalogGrouping grouping,
@@ -31,7 +31,7 @@ namespace Hydra.Product.Api.Services
             IStringLocalizer<SharedResource> sharedlocalizer,
             IServiceScopeFactory? serviceScopeFactory = null)
         {
-            _groupingAttribute = grouping.Attribute;
+            _groupingKey = grouping.Key;
             _sharedlocalizer = sharedlocalizer;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
@@ -183,7 +183,8 @@ namespace Hydra.Product.Api.Services
                 query = query.Where(x => x.ProductProductTags.Any(c => productFilter.ProductTagIds.Contains(c.ProductTagId)));
 
             if (productFilter.AttributeTypes != null && productFilter.AttributeTypes.Count > 0)
-                query = query.Where(x => x.ProductAttributes.Any(c => productFilter.AttributeTypes.Contains(c.Attribute.AttributeType)));
+                query = query.Where(x => x.ProductAttributes.Any(c => productFilter.AttributeTypes.Contains(c.Attribute.AttributeType))
+                    || x.ProductVariants.Any(v => v.VariantAttributes.Any(a => productFilter.AttributeTypes.Contains(a.Attribute.AttributeType))));
 
             if (productFilter.AttributeKeys != null && productFilter.AttributeKeys.Count > 0)
             {
@@ -195,30 +196,29 @@ namespace Hydra.Product.Api.Services
 
                 if (attributeKeys.Count > 0)
                 {
-                    var allAttributeList = await _queryRepository.Table<ProductAttribute>()
-                        .AsNoTracking()
+                    var selected = await _queryRepository.Table<ProductAttribute>()
+                        .Where(a => attributeKeys.Contains(a.Key))
                         .Select(a => new { a.Key, a.AttributeType })
-                        .Cacheable()
                         .ToListAsync();
 
-                    var attributeList = allAttributeList.Where(a => attributeKeys.Contains(a.Key))
-                        .ToList();
-
-                    var groupedByType = attributeList
-                        .GroupBy(a => a.AttributeType)
-                        .Select(g => g.Select(a => a.Key).ToList())
-                        .ToList();
-
-                    foreach (var groupKeys in groupedByType)
+                    if (selected.Count != attributeKeys.Count)
+                        query = query.Where(_ => false);
+                    else
                     {
-                        query = query.Where(x => x.ProductAttributes.Any(c => groupKeys.Contains(c.Attribute.Key)));
-                    }
-
-                    var foundKeys = attributeList.Select(a => a.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                    var missingKeys = attributeKeys.Where(k => !foundKeys.Contains(k)).ToList();
-                    foreach (var missingKey in missingKeys)
-                    {
-                        query = query.Where(x => x.ProductAttributes.Any(c => c.Attribute.Key == missingKey));
+                        // Each group may match a shared product value or a value on the SAME SKU.
+                        // Products with no variants can still match shared attributes.
+                        var variants = _queryRepository.Table<ProductVariant>();
+                        var simple = query.Where(p => !p.ProductVariants.Any());
+                        foreach (var group in selected.GroupBy(a => a.AttributeType))
+                        {
+                            var keys = group.Select(a => a.Key).ToArray();
+                            simple = simple.Where(p => p.ProductAttributes.Any(a => keys.Contains(a.Attribute.Key)));
+                            variants = variants.Where(v =>
+                                v.Product.ProductAttributes.Any(a => keys.Contains(a.Attribute.Key)) ||
+                                v.VariantAttributes.Any(a => keys.Contains(a.Attribute.Key)));
+                        }
+                        var ids = simple.Select(p => p.Id);
+                        query = query.Where(p => ids.Contains(p.Id) || variants.Any(v => v.ProductId == p.Id));
                     }
                 }
             }
@@ -323,13 +323,15 @@ namespace Hydra.Product.Api.Services
             var result = new Result<List<CuratedStyleProductModel>>();
             var currentDateTime = DateTime.UtcNow;
 
+            var groupingId = await _queryRepository.Table<ProductAttributeType>()
+                .Where(type => type.Key == _groupingKey).Select(type => (int?)type.Id).SingleOrDefaultAsync();
             var products = await GetPublishedQuery().Where(x => x.ProductAttributes.Any(a =>
-                        a.Attribute.AttributeType == _groupingAttribute))
+                        a.Attribute.AttributeType == groupingId))
                 .AsNoTracking().ToListAsync();
 
             var groups = products
                 .SelectMany(p => p.ProductAttributes
-                    .Where(a => a.Attribute.AttributeType == _groupingAttribute)
+                    .Where(a => a.Attribute.AttributeType == groupingId)
                     .Select(a => new { a.Attribute.Id, a.Attribute, Product = p }))
                 .GroupBy(x => x.Id)
                 .Select(g => new CuratedStyleProductModel

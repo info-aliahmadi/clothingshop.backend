@@ -8044,6 +8044,160 @@ namespace Hydra.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Hydra.Ecommerce.Core.Domain.ProductAttributeType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.HasIdentityOptions(b.Property<int>("Id"), 1000L, null, null, null, null, null);
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("display_name");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("Filterable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("filterable");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_attribute_type");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_attribute_type_key");
+
+                    b.ToTable("ProductAttributeType", "Sale");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DisplayName = "Size",
+                            DisplayOrder = 1,
+                            Filterable = false,
+                            Key = "size"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DisplayName = "Weight",
+                            DisplayOrder = 2,
+                            Filterable = false,
+                            Key = "weight"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DisplayName = "Length",
+                            DisplayOrder = 3,
+                            Filterable = false,
+                            Key = "length"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            DisplayName = "Width",
+                            DisplayOrder = 4,
+                            Filterable = false,
+                            Key = "width"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            DisplayName = "Height",
+                            DisplayOrder = 5,
+                            Filterable = false,
+                            Key = "height"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            DisplayName = "Material",
+                            DisplayOrder = 6,
+                            Filterable = false,
+                            Key = "material"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            DisplayName = "Style",
+                            DisplayOrder = 7,
+                            Filterable = false,
+                            Key = "style"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            DisplayName = "Pattern",
+                            DisplayOrder = 8,
+                            Filterable = false,
+                            Key = "pattern"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            DisplayName = "Brand",
+                            DisplayOrder = 9,
+                            Filterable = false,
+                            Key = "brand"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            DisplayName = "Model",
+                            DisplayOrder = 10,
+                            Filterable = false,
+                            Key = "model"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            DisplayName = "AgeRange",
+                            DisplayOrder = 11,
+                            Filterable = false,
+                            Key = "agerange"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            DisplayName = "Occasion",
+                            DisplayOrder = 12,
+                            Filterable = false,
+                            Key = "occasion"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            DisplayName = "Gender",
+                            DisplayOrder = 13,
+                            Filterable = false,
+                            Key = "gender"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            DisplayName = "FitAndCare",
+                            DisplayOrder = 17,
+                            Filterable = false,
+                            Key = "fitandcare"
+                        });
+                });
+
             modelBuilder.Entity("Hydra.Ecommerce.Core.Domain.ProductBundle", b =>
                 {
                     b.Property<int>("Id")
@@ -27575,6 +27729,13 @@ namespace Hydra.Infrastructure.Migrations
 
             modelBuilder.Entity("Hydra.Ecommerce.Core.Domain.ProductAttribute", b =>
                 {
+                    b.HasOne("Hydra.Ecommerce.Core.Domain.ProductAttributeType", null)
+                        .WithMany()
+                        .HasForeignKey("AttributeType")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_attribute_product_attribute_type_attribute_type");
+
                     b.HasOne("Hydra.FileStorage.Core.Domain.FileUpload", "ImagePreview")
                         .WithMany()
                         .HasForeignKey("ImagePreviewId")

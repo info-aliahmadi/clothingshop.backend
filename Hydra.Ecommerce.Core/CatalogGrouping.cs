@@ -5,6 +5,8 @@ namespace Hydra.Ecommerce.Core;
 // Shared by curated collections and shopping recommendations.
 public sealed record CatalogGrouping(AttributeType Attribute)
 {
+    public string Key => Attribute.ToString().ToLowerInvariant();
+
     public static CatalogGrouping Parse(string? name)
     {
         if (name is null) return new(AttributeType.Style);

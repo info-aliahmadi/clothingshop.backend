@@ -13,7 +13,7 @@ namespace Hydra.Inventory.Core.Models
 
         public string Key { get; set; }
 
-        public AttributeType AttributeType { get; set; }
+        public int AttributeType { get; set; }
 
         public string? Description { get; set; }
 
