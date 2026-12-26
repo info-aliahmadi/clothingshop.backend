@@ -6,11 +6,14 @@ using Serilog;
 
 
 
-SerilogStartup.ConfigureLogging();
+var testing = false;
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
+    testing = builder.Environment.IsEnvironment("Testing");
+    if (!testing)
+        SerilogStartup.ConfigureLogging();
 
     builder.Services.ConfigureApplicationServices(builder);
 
@@ -18,14 +21,19 @@ try
 
     app.ConfigureRequestPipeline();
 
-    app.UseOrderJobs();
-    app.UseDatabaseBackupJobs();
+    if (!testing)
+    {
+        app.UseOrderJobs();
+        app.UseDatabaseBackupJobs();
+    }
 
     app.Run();
 }
 catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Error during setup! ");
+    if (testing)
+        throw;
 }
 finally
 {

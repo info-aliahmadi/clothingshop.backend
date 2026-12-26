@@ -45,7 +45,8 @@ namespace Hydra.Infrastructure.Configuration
 
             app.UseRateLimiter();
 
-            app.UseScheduler();
+            if (!app.Environment.IsEnvironment("Testing"))
+                app.UseScheduler();
 
             // Collect all Endpoints from Modules
             app.MapModulesEndpoints();

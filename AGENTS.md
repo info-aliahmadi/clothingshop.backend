@@ -69,6 +69,6 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Po
 
 - **Dockerfile is stale**: References .NET 7, `Hydra.sln` (not `.slnx`), and non-existent `Hydra.Migrations` project. Do not use as-is.
 - **ShoppingCart module not wired**: `Hydra.ShoppingCart.Api` exists on disk but has no `<ProjectReference>` in `Hydra.Web.csproj`. It won't load at runtime.
-- **No tests**: No test projects or CI workflows exist. Build verification is `dotnet build Hydra.slnx` only.
+- **Tests**: Run `dotnet test Hydra.slnx`. See `tests/README.md` for project responsibilities and coverage commands.
 - **Permission constants** live in `Hydra.Ecommerce.Core/Constants/SalePermissionTypes.cs` and module-specific `Seed/*PermissionConfiguration.cs` files.
 - **appsettings.Development.json** contains hardcoded SMTP/SMS test credentials — do not treat as real secrets.

@@ -50,6 +50,12 @@
     <File Path="AGENTS.md" />
     <File Path="Directory.Packages.props" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/Hydra.ArchitectureTests/Hydra.ArchitectureTests.csproj" />
+    <Project Path="tests/Hydra.IntegrationTests/Hydra.IntegrationTests.csproj" />
+    <Project Path="tests/Hydra.TestSupport/Hydra.TestSupport.csproj" />
+    <Project Path="tests/Hydra.UnitTests/Hydra.UnitTests.csproj" />
+  </Folder>
   <Project Path="Hydra.Infrastructure/Hydra.Infrastructure.csproj" />
   <Project Path="Hydra.Kernel/Hydra.Kernel.csproj" />
   <Project Path="Hydra.Web/Hydra.Web.csproj" />

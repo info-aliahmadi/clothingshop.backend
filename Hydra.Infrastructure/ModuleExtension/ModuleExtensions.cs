@@ -8,7 +8,6 @@ namespace Hydra.Infrastructure.ModuleExtension
     public static class ModuleExtensions
     {
         // this could also be added into the DI container
-        static readonly List<IModule> registeredModules = new List<IModule>();
 
         public static IServiceCollection AddModulesService(this IServiceCollection services, IConfiguration configuration)
         {
@@ -16,7 +15,7 @@ namespace Hydra.Infrastructure.ModuleExtension
             foreach (var module in modules)
             {
                 module.RegisterModules(services, configuration);
-                registeredModules.Add(module);
+                services.AddSingleton<IModule>(module);
             }
 
             return services;
@@ -24,7 +23,7 @@ namespace Hydra.Infrastructure.ModuleExtension
 
         public static WebApplication MapModulesEndpoints(this WebApplication app)
         {
-            foreach (var module in registeredModules)
+            foreach (var module in app.Services.GetServices<IModule>())
             {
                 // Add RequireAuthorization to all endpoints by MapGroup (or you can add prefix for filter endpoints you think need authentication)
                 module.MapEndpoints(app.MapGroup("").RequireAuthorization());

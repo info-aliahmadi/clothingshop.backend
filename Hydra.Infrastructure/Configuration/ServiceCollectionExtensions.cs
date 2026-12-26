@@ -15,6 +15,7 @@ using Microsoft.Extensions.Hosting;
 using Hydra.Infrastructure.Scheduler;
 using Hydra.Infrastructure.Data;
 using Hydra.Kernel.Setting.Interface;
+using Serilog;
 
 namespace Hydra.Infrastructure.Configuration
 {
@@ -32,7 +33,10 @@ namespace Hydra.Infrastructure.Configuration
             WebApplicationBuilder builder)
         {
 
-            builder.AddSerilogConfig();
+            if (builder.Environment.IsEnvironment("Testing"))
+                services.AddSerilog();
+            else
+                builder.AddSerilogConfig();
 
             // Allow large file upload
             builder.WebHost.ConfigureKestrel(serverOptions =>
