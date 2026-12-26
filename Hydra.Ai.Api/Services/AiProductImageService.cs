@@ -22,13 +22,17 @@ namespace Hydra.Ai.Api.Services
         private readonly IFileStorageService _fileStorageService;
         private readonly ILogger<AiProductImageService> _logger;
 
+        private readonly CatalogContext _catalog;
+
         public AiProductImageService(
+            CatalogContext catalog,
             IImageGenerationClient imageClient,
             IFileStorageService fileStorageService,
             ILogger<AiProductImageService> logger)
         {
             _imageClient = imageClient;
             _fileStorageService = fileStorageService;
+            _catalog = catalog;
             _logger = logger;
         }
 
@@ -62,7 +66,7 @@ namespace Hydra.Ai.Api.Services
                 return result;
             }
 
-            // Step 2: Build garment-fidelity e-commerce photography prompt
+            // Step 2: Build product e-commerce photography prompt
             var prompt = BuildPhotographyPrompt(request, stylePreset, referenceInputs.Count);
 
             // Step 3: Call Image AI provider
@@ -343,17 +347,17 @@ namespace Hydra.Ai.Api.Services
             return clean is "1:1" or "4:5" or "4:3" ? clean : "1:1";
         }
 
-        private static string BuildPhotographyPrompt(
+        private string BuildPhotographyPrompt(
             GenerateProductImagesRequest request,
             string stylePreset,
             int referenceCount)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("You are an expert commercial e-commerce product photographer for 'ClothShop', a premium clothing store.");
+            sb.AppendLine("You are a commercial product photographer. " + _catalog.Introduction);
             sb.AppendLine($"You are given {referenceCount} reference image(s) of the EXACT SAME physical product.");
             sb.AppendLine("STRICT PRODUCT IDENTITY RULES:");
-            sb.AppendLine("- Preserve the exact garment shape, cut, proportions, colors, fabric texture, weave, and any printed graphics or logos shown in the reference photo(s).");
-            sb.AppendLine("- Do NOT change the garment design, do NOT alter colors, and do NOT add text overlays, watermarks, price tags, or collage borders.");
+            sb.AppendLine("- Preserve the exact product shape, proportions, colors, materials, texture, and any printed graphics or logos shown in the reference photo(s).");
+            sb.AppendLine("- Do NOT change the product design, do NOT alter colors, and do NOT add text overlays, watermarks, price tags, or collage borders.");
             sb.AppendLine("- Do NOT depict realistic human faces.");
 
             if (!string.IsNullOrWhiteSpace(request.ProductName))
@@ -375,9 +379,8 @@ namespace Hydra.Ai.Api.Services
             switch (stylePreset)
             {
                 case "lifestyle":
-                    sb.AppendLine("STYLE DIRECTION — LIFESTYLE / WARDROBE SCENE:");
-                    sb.AppendLine("Style the exact garment naturally on a wooden hanger against a warm textured wall, or flat-laid on a light-oak surface with neutral linen backdrop.");
-                    sb.AppendLine("Use soft natural window daylight, gentle shallow depth-of-field bokeh in the background (minimal wardrobe ambiance, folded garments, neutral tones), and realistic contact shadows.");
+                    sb.AppendLine("STYLE DIRECTION — LIFESTYLE");
+                    sb.AppendLine(_catalog.LifestyleScene);
                     break;
 
                 case "custom":

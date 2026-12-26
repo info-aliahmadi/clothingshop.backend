@@ -22,12 +22,16 @@ namespace Hydra.Product.Api.Services
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
         private readonly IServiceScopeFactory? _serviceScopeFactory;
 
+        private readonly AttributeType _groupingAttribute;
+
         public ProductService(
+            Hydra.Ecommerce.Core.CatalogGrouping grouping,
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
             IStringLocalizer<SharedResource> sharedlocalizer,
             IServiceScopeFactory? serviceScopeFactory = null)
         {
+            _groupingAttribute = grouping.Attribute;
             _sharedlocalizer = sharedlocalizer;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
@@ -320,12 +324,12 @@ namespace Hydra.Product.Api.Services
             var currentDateTime = DateTime.UtcNow;
 
             var products = await GetPublishedQuery().Where(x => x.ProductAttributes.Any(a =>
-                        a.Attribute.AttributeType == AttributeType.Style))
+                        a.Attribute.AttributeType == _groupingAttribute))
                 .AsNoTracking().ToListAsync();
 
             var groups = products
                 .SelectMany(p => p.ProductAttributes
-                    .Where(a => a.Attribute.AttributeType == AttributeType.Style)
+                    .Where(a => a.Attribute.AttributeType == _groupingAttribute)
                     .Select(a => new { a.Attribute.Id, a.Attribute, Product = p }))
                 .GroupBy(x => x.Id)
                 .Select(g => new CuratedStyleProductModel

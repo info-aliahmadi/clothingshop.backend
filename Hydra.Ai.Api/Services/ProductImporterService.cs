@@ -88,7 +88,10 @@ namespace Hydra.Ai.Api.Services
             @"<img\s+[^>]*?src=[""'](?<src>[^""']+)[""'][^>]*?>",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        private readonly CatalogContext _catalog;
+
         public ProductImporterService(
+            CatalogContext catalog,
             HttpClient httpClient,
             ILlmClient llmClient,
             IFileStorageService fileStorageService,
@@ -101,6 +104,7 @@ namespace Hydra.Ai.Api.Services
             _fileStorageService = fileStorageService;
             _categoryService = categoryService;
             _productAttributeService = productAttributeService;
+            _catalog = catalog;
             _logger = logger;
         }
 
@@ -240,12 +244,12 @@ namespace Hydra.Ai.Api.Services
 
             var isFa = request.TargetLanguage == "fa" || request.TargetLanguage == "auto";
 
-            var systemPrompt = @"You are a master SEO and e-commerce growth specialist for 'ClothShop' (کلات‌شاپ), a premium clothing store.
+            var systemPrompt = _catalog.Introduction + @" You are an e-commerce SEO specialist.
 
 Your task:
 Analyze the provided product name, short description, full description excerpt, brand, and category, then generate search-engine-optimized, high-CTR metadata:
-1. 'metaTitle': Exactly 50 to 60 characters, keyword-rich and appealing to shoppers, ending with '| کلات‌شاپ' (or '| ClothShop' if English).
-2. 'metaDescription': Exactly 140 to 155 characters, click-worthy, highlighting key benefits or style value, size suitability if known, and a subtle call-to-action (e.g. 'خرید آنلاین با بهترین قیمت در کلات‌شاپ').
+1. 'metaTitle': Exactly 50 to 60 characters, keyword-rich and appealing to shoppers, ending with the store name in the target language.
+2. 'metaDescription': 140 to 155 characters describing verified benefits with a clear call to action.
 3. 'metaKeywords': 6 to 10 highly relevant comma-separated search terms mixing Persian search queries and English brand/model terms.
 4. 'suggestions': An optional list of 1-3 short actionable SEO tips for this product.
 
@@ -285,15 +289,15 @@ Return ONLY a valid JSON object matching this exact schema:
             }
 
             // Fallback heuristic SEO generation
-            var fallbackTitle = $"{name} | کلات‌شاپ";
+            var fallbackTitle = $"{name} | {(isFa ? _catalog.PersianName : _catalog.Name)}";
             var fallbackSummary = !string.IsNullOrWhiteSpace(request.ShortDescription)
                 ? request.ShortDescription
                 : cleanFullDesc;
             var fallbackDesc = !string.IsNullOrWhiteSpace(fallbackSummary)
                 ? (fallbackSummary.Length > 155 ? fallbackSummary.Substring(0, 152) + "..." : fallbackSummary)
-                : $"خرید آنلاین {name} با بهترین قیمت و ضمانت کیفیت در فروشگاه پوشاک کلات‌شاپ.";
+                : isFa ? $"خرید آنلاین {name} از {_catalog.PersianName}" : $"Shop {name} at {_catalog.Name}";
 
-            var keywords = new List<string> { "خرید لباس", "کلات شاپ", name };
+            var keywords = new List<string> { isFa ? _catalog.PersianName : _catalog.Name, name };
             if (!string.IsNullOrWhiteSpace(request.Brand)) keywords.Add(request.Brand);
             if (request.CategoryNames != null) keywords.AddRange(request.CategoryNames);
 
@@ -330,13 +334,13 @@ Return ONLY a valid JSON object matching this exact schema:
 
             var isFa = request.TargetLanguage == "fa" || request.TargetLanguage == "auto" || string.IsNullOrWhiteSpace(request.TargetLanguage);
 
-            var systemPrompt = @"You are a master content strategist, editorial SEO specialist, and growth lead for 'ClothShop' (کلات‌شاپ) Magazine & Blog, a premier portal on style, fashion trends, fabric and fit guides, and smart clothing shopping.
+            var systemPrompt = _catalog.Introduction + @" You are an editorial SEO specialist for the store blog.
 
 Your task:
 Analyze the provided article subject, content excerpt, tags, and topics, then generate search-engine-optimized, high-CTR metadata:
-1. 'metaTitle': Exactly 50 to 60 characters, captivating and informative for shoppers/readers, ending with '| کلات‌شاپ' (or '| ClothShop' if English).
+1. 'metaTitle': Exactly 50 to 60 characters, captivating and informative for shoppers/readers, ending with the store name in the target language.
 2. 'metaDescription': Exactly 140 to 155 characters, click-worthy, summarizing core insights or practical advice with strong reading incentive.
-3. 'metaKeywords': 6 to 10 highly relevant comma-separated search terms mixing specific topics, garment types, and shopper search queries.
+3. 'metaKeywords': 6 to 10 highly relevant comma-separated search terms mixing specific topics, product types, and shopper search queries.
 4. 'suggestions': An optional list of 1-3 short actionable editorial SEO tips for this article.
 
 Target output language: " + (isFa ? "Persian (Farsi)" : "English") + @".
@@ -374,11 +378,11 @@ Return ONLY a valid JSON object matching this exact schema:
             }
 
             // Fallback heuristic SEO generation
-            var fallbackTitle = $"{subject} | کلات‌شاپ";
+            var fallbackTitle = $"{subject} | {(isFa ? _catalog.PersianName : _catalog.Name)}";
             var fallbackSummary = !string.IsNullOrWhiteSpace(cleanBody) ? cleanBody : subject;
             var fallbackDesc = fallbackSummary.Length > 155 ? fallbackSummary.Substring(0, 152) + "..." : fallbackSummary;
 
-            var keywords = new List<string> { "مجله کلات شاپ", "مقالات کلات شاپ", subject };
+            var keywords = new List<string> { isFa ? _catalog.PersianName : _catalog.Name, subject };
             if (request.Tags != null) keywords.AddRange(request.Tags);
             if (request.Topics != null) keywords.AddRange(request.Topics);
 
@@ -413,10 +417,10 @@ Return ONLY a valid JSON object matching this exact schema:
 
             var isFa = request.TargetLanguage == "fa" || request.TargetLanguage == "auto" || string.IsNullOrWhiteSpace(request.TargetLanguage);
 
-            var systemPrompt = $@"You are a master e-commerce copywriter, garment and textile specialist, and editor for 'ClothShop' (کلات‌شاپ), a premium clothing store.
+            var systemPrompt = $@"You are an e-commerce product editor. {_catalog.Introduction}
 
 Your mission:
-Take the user's rough draft, notes, or partially written product description, ELEVATE and ENHANCE it into high-converting, persuasive, professional e-commerce content, and format it into clean, rich HTML that matches the exact layout generated by the ClothShop product extraction system.
+Take the user's rough draft, notes, or partially written product description, ELEVATE and ENHANCE it into high-converting, persuasive, professional e-commerce content, and format it into clean, rich HTML that matches the exact layout generated by the product extraction system.
 
 Target output language: {(isFa ? "Persian (Farsi)" : "English")}.
 
@@ -431,20 +435,20 @@ CRITICAL RULES FOR 'formattedDescription':
   * If the input is in English or mixed languages, translate and localize into fluent, elegant Persian (or English if target language is English).
   * Expand brief bullet points or sentence fragments into well-structured, fluent paragraphs and lists.
   * Organize the description into these structured sections with <h3> headers (matching the URL extractor schema):
-    {(isFa ? @"1. Introduction: 1-2 engaging paragraphs introducing the garment, style, and wearing experience.
+    {(isFa ? @"1. Introduction: 1-2 engaging paragraphs introducing the product, features, and intended use.
     2. <h3>ویژگی‌های کلیدی و برجسته</h3> with an informative bulleted list (<ul><li>...</li></ul>). Each bullet should start with <strong>عنوان:</strong> followed by explanation.
-    3. <h3>جنس و نگهداری</h3> with an informative bulleted list covering fabric, quality, comfort, and care/washing instructions.
-    4. <h3>مشخصات و اقلام همراه</h3> detailing materials (e.g. cotton, linen, wool blend), dimensions/size chart, pieces included, or accessories from the user's input.
-    5. <h3>فیت و راهنمای سایز</h3> outlining fit (regular/slim/oversized) and size recommendations (e.g. runs small, size up)." : @"1. Introduction: 1-2 engaging paragraphs introducing the garment, style, and wearing experience.
+    3. <h3>جنس و نگهداری</h3> with an informative bulleted list covering relevant materials, usage and care details when known.
+    4. <h3>مشخصات و اقلام همراه</h3> detailing materials and dimensions/size chart, pieces included, or accessories from the user's input.
+    5. <h3>راهنمای خرید</h3> with relevant selection advice supported by the source." : @"1. Introduction: 1-2 engaging paragraphs introducing the product, features, and intended use.
     2. <h3>Key Features & Highlights</h3> with an informative bulleted list (<ul><li>...</li></ul>). Each bullet should start with <strong>Title:</strong> followed by explanation.
-    3. <h3>Fabric & Care</h3> with an informative bulleted list covering material, quality, comfort, and care/washing instructions.
+    3. <h3>Materials & Care</h3> with an informative bulleted list covering available materials and usage instructions.
     4. <h3>Specifications & What's Included</h3> detailing materials, dimensions/size chart, pieces included, or accessories from the user's input.
-    5. <h3>Fit & Size Guide</h3> outlining fit (regular/slim/oversized) and size recommendations.")}
+    5. <h3>Buying Guide</h3> with relevant selection advice supported by the source.")}
 
 Return ONLY a valid JSON object matching this exact schema:
 {{
   ""formattedDescription"": ""<p>Introduction...</p><h3>...</h3><ul><li><strong>...:</strong> ...</li></ul>..."",
-  ""shortDescription"": ""1-2 sentence hook highlighting fabric, fit and styling options""
+  ""shortDescription"": ""1-2 sentence hook highlighting features and intended use""
 }}";
 
             var inputPayload = new
@@ -503,8 +507,8 @@ Return ONLY a valid JSON object matching this exact schema:
 
             var isFa = request.TargetLanguage == "fa" || request.TargetLanguage == "auto" || string.IsNullOrWhiteSpace(request.TargetLanguage);
 
-            var systemPrompt = $@"You are a master editorial copywriter, fashion and style specialist, and chief editor for 'ClothShop' (کلات‌شاپ) Magazine & Blog.
-ClothShop is a trusted, creative media portal dedicated to style, fashion trends, fabric and fit guides, wardrobe advice, and smart shopping.
+            var systemPrompt = $@"You are the store blog editor. {_catalog.Introduction}
+Write practical articles for shoppers based on the provided topic.
 
 Your mission:
 Take the author's draft, notes, bullet points, or rough text, ELEVATE and ENHANCE it into an engaging, cohesive, beautifully written magazine/blog article, and format it into clean, semantic rich HTML suitable for direct use in rich-text editors.
@@ -519,14 +523,14 @@ CRITICAL RULES FOR 'formattedContent':
 - Correct all spelling, grammar, punctuation, and awkward phrasing.
 - If the draft is in bullet points or fragments, expand them into fluent, engaging paragraphs and well-structured lists.
 - Structure of the article:
-  {(isFa ? @"1. Compelling Introduction: 1-2 paragraphs introducing the core subject, why it matters for shoppers or style lovers, and hooking the reader.
+  {(isFa ? @"1. Compelling Introduction: 1-2 paragraphs introducing the core subject, why it matters for shoppers or readers, and hooking the reader.
   2. Informative body sections with clear, descriptive <h3> headings.
   3. Actionable bullet points (<ul><li><strong>عنوان نکته:</strong> توضیح کاربردی...</li></ul>) to highlight key takeaways or recommendations.
-  4. Practical tips, styling guidance, or shopping insights.
-  5. Conclusion / Summary section: Warm, encouraging wrap-up paragraph summarizing the main lesson or message." : @"1. Compelling Introduction: 1-2 paragraphs introducing the core topic, why it matters for style and wardrobe, and setting a warm hook.
+  4. Practical tips, selection guidance, or shopping insights.
+  5. Conclusion / Summary section: Warm, encouraging wrap-up paragraph summarizing the main lesson or message." : @"1. Compelling Introduction: 1-2 paragraphs introducing the core topic, why it matters for the reader, and setting a warm hook.
   2. Informative body sections with clear, descriptive <h3> headings.
   3. Actionable bullet points (<ul><li><strong>Key Takeaway:</strong> explanation...</li></ul>) highlighting practical steps.
-  4. Practical advice or styling benefits.
+  4. Practical advice or product benefits.
   5. Conclusion: A warm, encouraging closing paragraph summarizing the main message.")}
 
 Return ONLY a valid JSON object matching this exact schema:
@@ -1006,17 +1010,20 @@ Return ONLY a valid JSON object matching this exact schema:
         {
             var isFa = targetLanguage == "fa" || targetLanguage == "auto";
 
-            var systemPrompt = $@"You are a master e-commerce copywriter, garment and textile specialist, and SEO expert for 'ClothShop' (کلات‌شاپ), a premium clothing store.
+            var ageRanges = _productAttributeService.GetPublishedAttributeByAttributeTypesList(
+                new[] { Hydra.Ecommerce.Core.Enums.AttributeType.AgeRange });
+            var ageKeys = ageRanges.Data?.Select(a => a.Key).ToArray() ?? Array.Empty<string>();
+            var systemPrompt = $@"You are an e-commerce product editor and SEO specialist. {_catalog.Introduction}
 
 Your mission:
 Analyze the scraped raw product details (title, description, specifications, and features) from the destination URL, ELEVATE and ENHANCE them into high-converting, persuasive, professional e-commerce content, and generate:
-1. 'shortDescription': A captivating 1-2 sentence executive summary / hook highlighting what the garment is, why shoppers love it, and its style value.
+1. 'shortDescription': A captivating 1-2 sentence executive summary / hook highlighting what the product is, why shoppers love it, and its practical value.
 2. 'fullDescriptionHtml': A deeply informative, beautifully structured rich HTML product description that improves upon the destination URL content.
 3. 'metaTitle', 'metaDescription', 'metaKeywords': High-ranking, high-CTR SEO metadata.
 
 Target output language: {(isFa ? "Persian (Farsi)" : "English")}.
 Available store categories: [{storeCategoriesList}].
-Standard kids size keys (kids' clothing sizes by age): ""0-12m"", ""1-2y"", ""2-3y"", ""3-5y"", ""5-8y"", ""8-12y"", ""12y+"".
+Use only these age keys when applicable, otherwise return null: {JsonSerializer.Serialize(ageKeys)}.
 
 CRITICAL RULES FOR 'fullDescriptionHtml':
 - Must be clean, semantic HTML directly supported by modern rich-text editors (Tiptap). Only use: <p>, <h3>, <ul>, <li>, <strong>, <em>, <table>, <tr>, <th>, <td>.
@@ -1027,25 +1034,25 @@ CRITICAL RULES FOR 'fullDescriptionHtml':
   * If the source is dry, technical, or has manufacturer jargon, rewrite it into warm, engaging copy that appeals to shoppers.
   * Correct grammatical errors and awkward phrasing from machine translations.
   * Organize the description into these structured sections with <h3> headers:
-    1. Introduction: 1-2 paragraphs introducing the garment, style, and wearing experience.
+    1. Introduction: 1-2 paragraphs introducing the product, features, and intended use.
     2. <h3>ویژگی‌های کلیدی و برجسته</h3> with an informative bulleted list (<ul><li>...</li></ul>).
-    3. <h3>جنس و نگهداری</h3> with an informative bulleted list covering fabric, quality, comfort, and care/washing instructions.
-    4. <h3>مشخصات و اقلام همراه</h3> detailing materials (e.g. cotton, linen, wool blend), size chart, pieces included, or accessories from the source specs.
-    5. <h3>فیت و راهنمای سایز</h3> outlining fit (regular/slim/oversized) and size recommendations (e.g. runs small, size up).
+    3. <h3>جنس و نگهداری</h3> with an informative bulleted list covering relevant materials, usage and care details when known.
+    4. <h3>مشخصات و اقلام همراه</h3> detailing materials and size chart, pieces included, or accessories from the source specs.
+    5. <h3>راهنمای خرید</h3> with relevant selection advice supported by the source.
 
 CRITICAL RULES FOR BASIC PRODUCT INFO:
 - 'name': Clear, attractive, descriptive product title for customers (in Persian if target language is fa).
-- 'slug': Concise, URL-friendly English title in lowercase letters and hyphens (e.g. 'classic-slim-fit-denim-jacket'). Must always be purely in English and represent the product name.
+- 'slug': Concise, URL-friendly English title in lowercase letters and hyphens (e.g. 'product-model-name'). Must always be purely in English and represent the product name.
 - 'sku': Product model number, manufacturer code, or standard store SKU based on the brand and product code. If a model code/number exists in the source, use it; otherwise create a clean, consistent SKU code.
 
 CRITICAL RULES FOR 'shortDescription':
 - Exactly 1 to 2 punchy, captivating sentences.
-- Highlights what the garment is, why shoppers love it, and its primary style value.
+- Highlights what the product is, why shoppers love it, and its primary practical value.
 - Optimized for catalog card previews, search snippets, and WhatsApp/social sharing.
 
 CRITICAL RULES FOR SEO:
-- 'metaTitle': 50-60 characters, keyword-focused, formatted as '[Localized Product Name] | کلات‌شاپ'.
-- 'metaDescription': 140-155 characters, click-worthy, includes benefit, size/category hook, and a soft CTA (e.g. 'خرید با ضمانت اصالت در کلات‌شاپ').
+- 'metaTitle': 50-60 characters, keyword-focused, formatted as '[Localized Product Name] | {_catalog.PersianName}'.
+- 'metaDescription': 140-155 characters, click-worthy, includes benefit, size/category hook, and a soft CTA (e.g. 'خرید با ضمانت اصالت در {_catalog.PersianName}').
 - 'metaKeywords': 6-10 high-relevance comma-separated keywords combining Persian search terms and English brand/model terms.
 
 Return ONLY a valid JSON object matching this exact schema:
@@ -1053,16 +1060,16 @@ Return ONLY a valid JSON object matching this exact schema:
   ""name"": ""Localized, attractive product title for shoppers"",
   ""slug"": ""english-url-friendly-slug"",
   ""sku"": ""SUGGESTED-SKU-OR-SUPPLIER-CODE"",
-  ""shortDescription"": ""1-2 sentence hook highlighting style & fabric value"",
-  ""fullDescriptionHtml"": ""<p>Introduction...</p><h3>ویژگی‌های کلیدی</h3><ul><li>...</li></ul><h3>جنس و نگهداری</h3><ul><li>...</li></ul><h3>مشخصات و اقلام همراه</h3><ul><li>...</li></ul><h3>فیت و راهنمای سایز</h3><p>...</p>"",
+  ""shortDescription"": ""1-2 sentence hook highlighting key benefits"",
+  ""fullDescriptionHtml"": ""<p>Introduction...</p><h3>ویژگی‌های کلیدی</h3><ul><li>...</li></ul><h3>جنس و نگهداری</h3><ul><li>...</li></ul><h3>مشخصات و اقلام همراه</h3><ul><li>...</li></ul><h3>راهنمای خرید</h3><p>...</p>"",
   ""metaTitle"": ""SEO title under 60 chars"",
   ""metaDescription"": ""SEO meta description under 160 chars"",
   ""metaKeywords"": ""comma, separated, relevant, seo, keywords"",
   ""suggestedPrice"": number or null,
   ""brand"": ""brand name or null"",
   ""matchedCategoryNames"": [""name of category from available store categories that best matches""],
-  ""matchedAgeKey"": ""3-5y"" or null,
-  ""safetyAdvisories"": [""fit or care note, e.g. 'runs small, size up'""],
+  ""matchedAgeKey"": ""available age key"" or null,
+  ""safetyAdvisories"": [""relevant product usage note""],
   ""imageUrls"": [""extracted best image URLs from candidates""]
 }}";
 
@@ -1338,12 +1345,12 @@ Return ONLY a valid JSON object matching this exact schema:
 
             try
             {
-                var res = _productAttributeService.GetListForSelect();
+                var res = _productAttributeService.GetPublishedAttributeByAttributeTypesList(
+                    new[] { Hydra.Ecommerce.Core.Enums.AttributeType.AgeRange });
                 if (res.Succeeded && res.Data != null)
                 {
                     var match = res.Data.FirstOrDefault(a =>
-                        string.Equals(a.Key, ageKey, StringComparison.OrdinalIgnoreCase) ||
-                        (a.DisplayName != null && a.DisplayName.Contains(ageKey, StringComparison.OrdinalIgnoreCase)));
+                        string.Equals(a.Key, ageKey, StringComparison.OrdinalIgnoreCase));
 
                     if (match != null)
                     {
@@ -1371,9 +1378,9 @@ Return ONLY a valid JSON object matching this exact schema:
             };
         }
 
-        private static ExtractedProductDto BuildFallbackExtractedDto(ScrapedPageData scraped)
+        private ExtractedProductDto BuildFallbackExtractedDto(ScrapedPageData scraped)
         {
-            var title = !string.IsNullOrWhiteSpace(scraped.Title) ? scraped.Title : "محصول جدید کلات‌شاپ";
+            var title = !string.IsNullOrWhiteSpace(scraped.Title) ? scraped.Title : $"محصول جدید {_catalog.PersianName}";
             var raw = !string.IsNullOrWhiteSpace(scraped.RawExtractedContent)
                 ? scraped.RawExtractedContent
                 : (!string.IsNullOrWhiteSpace(scraped.Description) ? scraped.Description : "توضیحات محصول در حال تکمیل است.");
@@ -1407,9 +1414,9 @@ Return ONLY a valid JSON object matching this exact schema:
                 Slug = HydraHelper.Slugify(title),
                 ShortDescription = summary,
                 FullDescriptionHtml = htmlBuilder.ToString(),
-                MetaTitle = $"{title} | کلات‌شاپ",
+                MetaTitle = $"{title} | {_catalog.PersianName}",
                 MetaDescription = summary.Length > 155 ? summary.Substring(0, 155) : summary,
-                MetaKeywords = "خرید لباس, پوشاک, خرید لباس آنلاین, کلات شاپ",
+                MetaKeywords = $"{title}, {_catalog.PersianName}",
                 SuggestedPrice = scraped.Price,
                 Brand = scraped.Brand,
                 ImageUrls = scraped.ImageUrls

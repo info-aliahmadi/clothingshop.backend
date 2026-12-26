@@ -43,18 +43,13 @@ namespace Hydra.Ai.Api.Services
             ["12y+"] = (144, 240, "12+ years", "۱۲ سال به بالا", "12+ سنة")
         };
 
-        // Mirrors the seeded AttributeType.Style catalog (ProductAttributeConfiguration) and is only
-        // used when the store has no published Style attributes to match against.
-        private static readonly List<ProductAttributeModel> DefaultStyleAttributes = new()
-        {
-            new() { Key = "casual", DisplayName = "غیررسمی", Description = "Casual everyday looks", AttributeType = AttributeType.Style },
-            new() { Key = "formal", DisplayName = "رسمی", Description = "Formal and dressy outfits", AttributeType = AttributeType.Style },
-            new() { Key = "sporty", DisplayName = "ورزشی", Description = "Sport and activewear", AttributeType = AttributeType.Style },
-            new() { Key = "vintage", DisplayName = "وینتیج", Description = "Vintage-inspired pieces", AttributeType = AttributeType.Style },
-            new() { Key = "bohemian", DisplayName = "بوهمی", Description = "Bohemian relaxed looks", AttributeType = AttributeType.Style }
-        };
+
+        private readonly CatalogContext _catalog;
+        private readonly AttributeType _preferenceType;
 
         public AiGiftFinderService(
+            CatalogContext catalog,
+            Hydra.Ecommerce.Core.CatalogGrouping grouping,
             ILlmClient llmClient,
             IProductService productService,
             IProductAttributeService productAttributeService,
@@ -69,6 +64,8 @@ namespace Hydra.Ai.Api.Services
             _searchTermService = searchTermService;
             _cache = cache;
             _aiSettingService = aiSettingService;
+            _catalog = catalog;
+            _preferenceType = grouping.Attribute;
             _logger = logger;
         }
 
@@ -83,7 +80,7 @@ namespace Hydra.Ai.Api.Services
             if (string.IsNullOrWhiteSpace(queryText))
             {
                 result.Status = ResultStatusEnum.InvalidValidation;
-                result.Message = "Please describe the clothing you are looking for.";
+                result.Message = "Please describe the product you are looking for.";
                 return result;
             }
 
@@ -103,7 +100,7 @@ namespace Hydra.Ai.Api.Services
                 cacheKey = GenerateCacheKey(queryText, request, take);
                 if (_cache.TryGetValue(cacheKey, out GiftFinderResponse? cachedData) && cachedData != null)
                 {
-                    _logger.LogInformation("Returning cached AI clothing recommendations for query '{Query}' [Key: {CacheKey}]", queryText, cacheKey);
+                    _logger.LogInformation("Returning cached AI product recommendations for query '{Query}' [Key: {CacheKey}]", queryText, cacheKey);
                     result.Data = cachedData;
 
                     try
@@ -149,7 +146,7 @@ namespace Hydra.Ai.Api.Services
             {
                 var duration = TimeSpan.FromMinutes(Math.Max(15, settings.CacheDurationMinutes));
                 _cache.Set(cacheKey, result.Data, duration);
-                _logger.LogInformation("Cached AI clothing recommendations for query '{Query}' for {Minutes} minutes [Key: {CacheKey}]", queryText, duration.TotalMinutes, cacheKey);
+                _logger.LogInformation("Cached AI product recommendations for query '{Query}' for {Minutes} minutes [Key: {CacheKey}]", queryText, duration.TotalMinutes, cacheKey);
             }
 
             // Step 4: Record search analytics into SearchTerm table
@@ -165,7 +162,7 @@ namespace Hydra.Ai.Api.Services
             return result;
         }
 
-        private static string GenerateCacheKey(string queryText, GiftFinderRequest request, int take)
+        private string GenerateCacheKey(string queryText, GiftFinderRequest request, int take)
         {
             var q = queryText.ToLowerInvariant();
             var age = (request.AgeRangeKey ?? string.Empty).Trim().ToLowerInvariant();
@@ -182,7 +179,7 @@ namespace Hydra.Ai.Api.Services
                 ? string.Join(",", request.PreferredCategoryIds.OrderBy(c => c))
                 : string.Empty;
 
-            var rawKey = $"{q}|{age}|{months}|{growth}|{categories}|{minP}|{maxP}|{lang}|{take}";
+            var rawKey = $"{_preferenceType}|{_catalog.Introduction}|{q}|{age}|{months}|{growth}|{categories}|{minP}|{maxP}|{lang}|{take}";
 
             using var sha = SHA256.Create();
             var hashBytes = sha.ComputeHash(Encoding.UTF8.GetBytes(rawKey));
@@ -194,13 +191,9 @@ namespace Hydra.Ai.Api.Services
         {
             var storeAttributes = GetStoreAttributes();
             var growthAttributes = storeAttributes
-                .Where(a => a.AttributeType == AttributeType.Style)
+                .Where(a => a.AttributeType == _preferenceType)
                 .OrderBy(a => a.DisplayOrder)
                 .ToList();
-            if (growthAttributes.Count == 0)
-            {
-                growthAttributes = DefaultStyleAttributes;
-            }
 
             var ageAttributes = storeAttributes
                 .Where(a => a.AttributeType == AttributeType.AgeRange)
@@ -210,64 +203,29 @@ namespace Hydra.Ai.Api.Services
             var growthContext = string.Join("\n", growthAttributes.Select(a =>
                 $"- key: \"{a.Key}\", displayName: \"{a.DisplayName}\"{(string.IsNullOrWhiteSpace(a.Description) ? "" : $", description: \"{a.Description}\"")}"));
 
-            var ageKeysContext = ageAttributes.Count > 0
-                ? string.Join(", ", ageAttributes.Select(a => $"\"{a.Key}\""))
-                : @"""0-12m"", ""1-2y"", ""2-3y"", ""3-5y"", ""5-8y"", ""8-12y"", ""12y+""";
-
-            var occasionAttributes = storeAttributes.Where(a => a.AttributeType == AttributeType.Occasion).OrderBy(a => a.DisplayOrder).ToList();
-            var occasionContext = occasionAttributes.Count > 0
-                ? string.Join("\n", occasionAttributes.Select(a => $"- key: \"{a.Key}\", displayName: \"{a.DisplayName}\""))
-                : "- key: \"occasion-casual\", displayName: \"روزمره\"\n- key: \"occasion-formal\", displayName: \"رسمی\"\n- key: \"occasion-party\", displayName: \"مهمانی\"\n- key: \"occasion-work\", displayName: \"اداری\"";
-
-            var genderAttributes = storeAttributes.Where(a => a.AttributeType == AttributeType.Gender).OrderBy(a => a.DisplayOrder).ToList();
-            var genderContext = genderAttributes.Count > 0
-                ? string.Join(", ", genderAttributes.Select(a => $"\"{a.Key}\" ({a.DisplayName})"))
-                : @"""gender-men"" (مردان), ""gender-women"" (زنان), ""gender-unisex"" (همه)";
-
-            var systemPrompt = $@"You are an expert personal fashion stylist and clothing recommendation assistant for 'ClothShop', a premium clothing store.
-Analyze the user's clothing shopping query (which can be in English, Persian/Farsi, or Arabic).
-
-Store's Defined Style Attributes (AttributeType.Style):
+            var ageKeys = string.Join(", ", ageAttributes.Select(a => a.Key));
+            var systemPrompt = $@"You are a shopping assistant. {_catalog.Introduction}
+Analyze the query in English, Persian or Arabic. Return only valid JSON.
+Available {_preferenceType} preferences (return these keys in styleKeys):
 {growthContext}
-
-Store's Defined Occasion Attributes (AttributeType.Occasion):
-{occasionContext}
-
-Store's Defined Gender Attributes (AttributeType.Gender):
-{genderContext}
-
-Allowed Kids Clothing Size Keys (AttributeType.AgeRange, sizes by age):
-{ageKeysContext}
-
-Extract structured search criteria as a clean JSON object with this exact schema:
+Available age ranges: {ageKeys}
+Use only supplied catalog keys. For missing or irrelevant attributes use null or an empty array.
+Include product type and requested features as keywords in the query language and English.
+Include only explicit usage, fit or care constraints in fitNotes in the query language.
 {{
-  ""ageRangeKey"": ""0-12m"" | ""1-2y"" | ""2-3y"" | ""3-5y"" | ""5-8y"" | ""8-12y"" | ""12y+"" | null,
-  ""styleKeys"": [""key from Store's Defined Style Attributes""],
-  ""occasionKeys"": [""key from Store's Defined Occasion Attributes""],
-  ""genderKey"": ""key from Store's Defined Gender Attributes"" | null,
-  ""sizeKey"": ""xs"" | ""s"" | ""m"" | ""l"" | ""xl"" | ""2xl"" | ""3xl"" | null,
-  ""keywords"": [""english keyword"", ""farsi keyword""],
-  ""fitNotes"": [""fit or care note, e.g. 'runs small, size up'""],
-  ""minPrice"": number or null,
-  ""maxPrice"": number or null,
+  ""ageRangeKey"": null,
+  ""styleKeys"": [],
+  ""keywords"": [],
+  ""fitNotes"": [],
+  ""minPrice"": null,
+  ""maxPrice"": null,
   ""detectedLanguage"": ""fa"" | ""en"" | ""ar""
-}}
-
-Rules:
-- ageRangeKey is ONLY for children's clothing, using the kids size keys above. If the query is about adult clothing, set ageRangeKey to null and use sizeKey instead.
-- If an age is mentioned in months or years, map strictly to the best matching kids size key.
-- sizeKey is the adult garment size (XS to 3XL). Map Persian size words too: خیلی کوچک=xs, کوچک=s, متوسط=m, بزرگ=l, خیلی بزرگ=xl. Leave null if no size is mentioned.
-- For styleKeys, select 1 to 3 keys strictly from the Store's Defined Style Attributes list above.
-- For occasionKeys, select 0 to 2 keys strictly from the Store's Defined Occasion Attributes list above.
-- genderKey must be one of the Store's Defined Gender Attributes, or null when the query does not specify who the clothing is for.
-- keywords should name the garment type and notable traits (fabric, color, season, pattern), in both the query's language and English.
-- Capture fabric, season, fit or care constraints mentioned by the user as fitNotes (in the query's language).
-- Output ONLY valid JSON, with no markdown code fences or explanatory text.";
+}}";
 
             var preferredGrowthNote = request.PreferredGrowthAreaKeys?.Count > 0
                 ? string.Join(", ", request.PreferredGrowthAreaKeys)
                 : "none";
-            var userPrompt = $"User query: \"{query}\"\nExplicit kids size key (ageRangeKey): {request.AgeRangeKey ?? "none"}\nExplicit wearer age in months: {(request.ChildAgeMonths.HasValue ? request.ChildAgeMonths.Value.ToString() : "none")}\nExplicit style keys: {preferredGrowthNote}\nExplicit min price: {request.MinPrice}\nExplicit max price: {request.MaxPrice}";
+            var userPrompt = $"User query: \"{query}\"\nExplicit age key (ageRangeKey): {request.AgeRangeKey ?? "none"}\nExplicit age in months: {(request.ChildAgeMonths.HasValue ? request.ChildAgeMonths.Value.ToString() : "none")}\nExplicit preference keys: {preferredGrowthNote}\nExplicit min price: {request.MinPrice}\nExplicit max price: {request.MaxPrice}";
 
             var parsed = await _llmClient.CompleteJsonAsync<IntentExtractionDto>(systemPrompt, userPrompt, cancellationToken);
 
@@ -279,10 +237,12 @@ Rules:
                     ? MapAgeKey(parsed.AgeRangeKey, request.ChildAgeMonths, ageAttributes)
                     : DeriveAgeKeyFromMonths(request.ChildAgeMonths) ?? DeriveAgeKeyFromText(query));
 
+            resolvedAgeKey = ageAttributes.FirstOrDefault(a =>
+                string.Equals(a.Key, resolvedAgeKey, StringComparison.OrdinalIgnoreCase))?.Key;
             criteria.AgeRangeKey = resolvedAgeKey;
-            criteria.AgeRangeLabel = GetLocalizedAgeLabel(resolvedAgeKey, request.Language, query, ageAttributes);
+            criteria.AgeRangeLabel = resolvedAgeKey == null ? null : GetLocalizedAgeLabel(resolvedAgeKey, request.Language, query, ageAttributes);
 
-            // Resolve GrowthAreas against store's AttributeType.Style attributes
+            // Preserve the existing response fields for preference keys.
             var requestedGrowthKeys = new List<string>();
             if (request.PreferredGrowthAreaKeys?.Count > 0)
             {
@@ -357,7 +317,7 @@ Rules:
                 var targetGrowthKeys = new HashSet<string>(criteria.GrowthAreaKeys, StringComparer.OrdinalIgnoreCase);
                 items = items
                     .OrderByDescending(p => (p.Attributes ?? []).Count(a =>
-                        a.AttributeType == AttributeType.Style && targetGrowthKeys.Contains(a.Key)))
+                        a.AttributeType == _preferenceType && targetGrowthKeys.Contains(a.Key)))
                     .ThenByDescending(p => p.ApprovedTotalReviews > 0 ? (double)p.ApprovedRatingSum / p.ApprovedTotalReviews : 0)
                     .ToList();
             }
@@ -370,7 +330,7 @@ Rules:
             ExtractedCriteria criteria,
             CancellationToken cancellationToken)
         {
-            // Try matching by Style attribute keys before broadening to keywords
+            // Try matching by preference keys before broadening to keywords
             if (criteria.GrowthAreaKeys.Count > 0)
             {
                 var growthFilter = new ProductFilterDisplayModel
@@ -446,22 +406,21 @@ Rules:
 
             var replyLang = isFa ? "Persian (Farsi)" : (isAr ? "Arabic" : "English");
 
-            var systemPrompt = $@"You are a warm, knowledgeable fashion stylist for ClothShop, a clothing store.
-The user asked for: ""{userQuery}"".
-Extracted Size: {criteria.AgeRangeLabel ?? criteria.AgeRangeKey ?? "not specified"}.
-Target Styles: {growthAreasText}.
+            var systemPrompt = $@"You are a warm, knowledgeable shopping assistant. {_catalog.Introduction}
+Age range: {criteria.AgeRangeLabel ?? criteria.AgeRangeKey ?? "not specified"}.
+Target {_preferenceType}: {growthAreasText}.
 Language to reply in: {replyLang}.
 
-From the provided product catalog, pick the best {take} matching garments and give a concrete reason for each, covering fit, fabric, color and how well it suits the requested occasion. Prefer items that match the requested size, style and gender; skip items that clearly contradict them.
+Choose up to {take} products from the catalog. Explain each match using the supplied attributes and user preferences. Skip contradictory products.
 
 Return JSON in this format:
 {{
-  ""summary"": ""Warm 1-2 sentence introduction in the requested language explaining why these pieces were selected."",
+  ""summary"": ""Warm 1-2 sentence introduction in the requested language explaining why these products were selected."",
   ""recommendations"": [
     {{
       ""productId"": 123,
       ""matchScore"": 0.95,
-      ""reason"": ""Explanation of style, fit, fabric and occasion matching tailored to this query."",
+      ""reason"": ""Explain which product details match the request."",
       ""highlights"": [""Badge 1"", ""Badge 2""]
     }}
   ]
@@ -502,9 +461,9 @@ Output strictly valid JSON.";
                         Product = prod,
                         MatchScore = 0.85,
                         RecommendationReason = isFa
-                            ? $"این مدل برای {criteria.AgeRangeLabel ?? "سبک انتخابی شما"} بسیار مناسب است و از جنس و فیت مطلوبی برخوردار است."
-                            : $"A well-made piece well-suited for {criteria.AgeRangeLabel ?? "this style"}.",
-                        Highlights = new List<string> { criteria.AgeRangeLabel ?? "Good Fit", "Quality Fabric" }
+                            ? "گزینه‌ای از محصولات موجود فروشگاه"
+                            : "An available option from our catalog.",
+                        Highlights = new List<string>()
                     });
                 }
             }
@@ -513,8 +472,8 @@ Output strictly valid JSON.";
             if (string.IsNullOrWhiteSpace(summary))
             {
                 summary = isFa
-                    ? $"با توجه به درخواست شما برای {criteria.AgeRangeLabel ?? "سبک مورد نظر"}، بهترین گزینه‌های کلات‌شاپ پیشنهاد می‌شوند:"
-                    : $"Based on your criteria for {criteria.AgeRangeLabel ?? "your style"}, here are our top recommendations from ClothShop:";
+                    ? $"پیشنهادهای {_catalog.PersianName} برای شما"
+                    : $"Here are our recommendations from {_catalog.Name}.";
             }
 
             return (items.Take(take).ToList(), summary);
@@ -524,19 +483,13 @@ Output strictly valid JSON.";
         {
             try
             {
-                var res = _productAttributeService.GetPublishedAttributeByAttributeTypesList(new[]
-                {
-                    AttributeType.AgeRange,
-                    AttributeType.Size,
-                    AttributeType.Style,
-                    AttributeType.Occasion,
-                    AttributeType.Gender
-                });
+                var res = _productAttributeService.GetPublishedAttributeByAttributeTypesList(
+                    new[] { AttributeType.AgeRange, _preferenceType });
                 return res.Succeeded && res.Data != null ? res.Data : new List<ProductAttributeModel>();
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to load store attributes for AI clothing recommendations");
+                _logger.LogWarning(ex, "Failed to load store attributes for AI product recommendations");
                 return new List<ProductAttributeModel>();
             }
         }
@@ -579,11 +532,11 @@ Output strictly valid JSON.";
             };
         }
 
-        private static string GetNoResultsSummary(string? ageLabel, string? lang)
+        private string GetNoResultsSummary(string? ageLabel, string? lang)
         {
             var isFa = (lang ?? string.Empty).StartsWith("fa", StringComparison.OrdinalIgnoreCase) || lang == "auto";
             return isFa
-                ? $"متأسفانه در حال حاضر محصول کاملاً منطبق با مشخصات {(ageLabel != null ? $"«{ageLabel}»" : "")} در انبار موجود نیست، اما می‌توانید سایر دسته‌بندی‌های کلات‌شاپ را بررسی فرمایید."
+                ? $"متأسفانه در حال حاضر محصول کاملاً منطبق با مشخصات {(ageLabel != null ? $"«{ageLabel}»" : "")} در انبار موجود نیست، اما می‌توانید سایر دسته‌بندی‌های {_catalog.PersianName} را بررسی فرمایید."
                 : $"We currently don't have items strictly matching these criteria in stock. Please explore our other categories or check back soon!";
         }
 

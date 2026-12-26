@@ -16,6 +16,7 @@ namespace Hydra.Product.Api.Endpoints
         private const string API_SCHEMA = "/Product";
         public IServiceCollection RegisterModules(IServiceCollection services, IConfiguration configuration)
         {
+            services.AddSingleton(Hydra.Ecommerce.Core.CatalogGrouping.Parse(configuration["Catalog:GroupingAttribute"]));
             services.AddScoped<ICategoryService, CategoryService>();
             services.AddScoped<IManufacturerService, ManufacturerService>();
             services.AddScoped<IProductService, ProductService>();
@@ -53,6 +54,7 @@ namespace Hydra.Product.Api.Endpoints
             endpoints.MapGet(API_SCHEMA + "/GetFeaturedCategories", CategoryHandler.GetPublishedFeaturedCategories).AllowAnonymous();
 
 
+            endpoints.MapGet(API_SCHEMA + "/GetShoppingPreferences", ProductAttributeHandler.GetShoppingPreferences).AllowAnonymous();
             endpoints.MapGet(API_SCHEMA + "/GetProductAttributesByType", ProductAttributeHandler.GetPublishedAttributeByAttributeType).AllowAnonymous();
             endpoints.MapGet(API_SCHEMA + "/GetProductAttributes", ProductAttributeHandler.GetPublishedProductAttributes).AllowAnonymous();
 

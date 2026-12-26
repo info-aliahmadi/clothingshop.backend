@@ -10,6 +10,10 @@ namespace Hydra.Product.Api.Handler
 {
     public static class ProductAttributeHandler
     {
+        public static IResult GetShoppingPreferences(
+            IProductAttributeService service, Hydra.Ecommerce.Core.CatalogGrouping grouping)
+            => Results.Ok(service.GetPublishedAttributeByAttributeTypesList(new[] { grouping.Attribute }));
+
         /// <summary>
         ///
         /// </summary>
