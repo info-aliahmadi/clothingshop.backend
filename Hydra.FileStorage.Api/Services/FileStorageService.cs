@@ -1,0 +1,1038 @@
+﻿
+using Hydra.FileStorage.Core.Domain;
+using Hydra.FileStorage.Core.Interfaces;
+using Hydra.FileStorage.Core.Models;
+using Hydra.FileStorage.Core.Settings;
+using Hydra.Kernel;
+using Hydra.Kernel.Extension;
+using Hydra.Kernel.GeneralModels;
+using Hydra.Kernel.Interface;
+using Hydra.Kernel.Setting.Interface;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using System.IO;
+using System.IO.Compression;
+
+using Microsoft.Extensions.Localization;
+using Hydra.Kernel.Resources;
+namespace Hydra.FileStorage.Api.Services
+{
+    public class FileStorageService : IFileStorageService
+    {
+        private readonly IValidationService _validationService;
+        private readonly IUploadFileSetting _fileStorageSetting;
+        private readonly ICommandRepository _commandRepository;
+        private readonly IQueryRepository _queryRepository;
+        private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
+        string uploadsPaths = HydraHelper.GetUploadsDirectory();
+
+        public FileStorageService(IUploadFileSetting fileStorageSetting,
+            IValidationService validationService,
+            ICommandRepository commandRepository,
+            IQueryRepository queryRepository,
+            IStringLocalizer<SharedResource> sharedlocalizer)
+        {
+            _sharedlocalizer = sharedlocalizer;
+            _fileStorageSetting = fileStorageSetting;
+            _validationService = validationService;
+            _commandRepository = commandRepository;
+            _queryRepository = queryRepository;
+        }
+
+
+        /// <summary>
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public bool IsDbExist(string fileName)
+        {
+            var isDbExist = _queryRepository.Table<FileUpload>().AsNoTracking().Any(x => x.FileName == fileName);
+
+            return isDbExist;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public async Task<Result<List<FileUploadModel>>> GetFilesList()
+        {
+            var result = new Result<List<FileUploadModel>>();
+            var List = _queryRepository.Table<FileUpload>().Include(x => x.User).ToList().Select(x => new FileUploadModel()
+            {
+                Id = x.Id,
+                FileName = x.FileName,
+                Directory = x.Directory,
+                Thumbnail = x.Thumbnail,
+                Extension = x.Extension,
+                Size = x.Size,
+                Alt = x.Alt,
+                Tags = x.Tags,
+                UploadDate = x.UploadDate,
+                UserName = x.User.UserName
+            }).ToList();
+
+            result.Data = List;
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="directoryname"></param>
+        /// <param name="pageIndex"></param>
+        /// <param name="pageSize"></param>
+        /// <returns></returns>
+        public async Task<Result<PaginatedList<FileUploadModel>>> GetFilesListByDirectory(string directoryname, int pageIndex, int pageSize)
+        {
+            var result = new Result<PaginatedList<FileUploadModel>>();
+
+            if (pageIndex < 0)
+            {
+                pageIndex = 0;
+            }
+
+            if (pageSize < 1)
+            {
+                pageSize = 12;
+            }
+
+            var query = _queryRepository.Table<FileUpload>()
+                .Include(x => x.User)
+                .Where(x => x.Directory == directoryname)
+                .OrderByDescending(x => x.UploadDate)
+                .ThenByDescending(x => x.Id);
+
+            var totalItems = await query.LongCountAsync();
+            var items = await query
+                .ToPaginatedQuery(pageIndex, pageSize)
+                .Select(x => new FileUploadModel()
+                {
+                    Id = x.Id,
+                    FileName = x.FileName,
+                    Directory = x.Directory,
+                    Thumbnail = x.Thumbnail,
+                    Extension = x.Extension,
+                    Size = x.Size,
+                    Alt = x.Alt,
+                    Tags = x.Tags,
+                    UploadDate = x.UploadDate,
+                    UserName = x.User.UserName
+                })
+                .ToListAsync();
+
+            result.Data = new PaginatedList<FileUploadModel>(items, totalItems, pageIndex, pageSize);
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public async Task<Result<List<DirectoryModel>>> GetDirectoryList()
+        {
+            var result = new Result<List<DirectoryModel>>();
+            var directories = GetDirectories();
+            var groupedFiles = await (from f in _queryRepository.Table<FileUpload>()
+                                      group f by f.Directory into grouped
+                                      select new DirectoryModel()
+                                      {
+                                          DirectoryName = grouped.Key,
+                                          DirectorySize = grouped.Sum(x => x.Size),
+                                          FilesCount = grouped.Count()
+                                      }).ToListAsync();
+            var notExistedDirectory = directories.Where(c => !groupedFiles.Select(x => x.DirectoryName).Contains(c));
+            foreach (var directory in notExistedDirectory)
+            {
+                groupedFiles.Add(new DirectoryModel()
+                {
+                    DirectoryName = directory,
+                    DirectorySize = 0,
+                    FilesCount = 0
+                });
+            }
+
+            result.Data = groupedFiles;
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public async Task<GalleryResultModel> GetGalleyFiles(HttpContext context)
+        {
+            var result = new GalleryResultModel();
+
+            var Files = await _queryRepository.Table<FileUpload>().Where(x => _fileStorageSetting.ImagesExtensions.Contains(x.Extension))
+                .Select(x => new ImageModel()
+                {
+                    Name = x.FileName,
+                    Src = HydraHelper.GetCurrentDomain(context) + x.Directory + x.FileName,
+                    Tag = x.Tags ?? "",
+                    Alt = x.Alt ?? ""
+                }).ToListAsync();
+            result.Result = Files;
+            result.statusCode = 200;
+            return result;
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> GetFileInfoById(int fileId)
+        {
+            var result = new Result<FileUploadModel>();
+
+            var fileUpload = await _queryRepository.Table<FileUpload>().FirstOrDefaultAsync(x => x.Id == fileId);
+
+            if (fileUpload is null)
+            {
+                result.Status = ResultStatusEnum.NotFound;
+                result.Message = _sharedlocalizer["FileNotFound"];
+                return result;
+            }
+
+            var fileUploadModel = new FileUploadModel()
+            {
+                Id = fileUpload.Id,
+                FileName = fileUpload.FileName,
+                Directory = fileUpload.Directory,
+                Thumbnail = fileUpload.Thumbnail,
+                Extension = fileUpload.Extension,
+                Size = fileUpload.Size,
+                Alt = fileUpload.Alt,
+                Tags = fileUpload.Tags,
+                UploadDate = fileUpload.UploadDate
+            };
+            result.Data = fileUploadModel;
+
+            return result;
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public async Task<Result<List<FileUploadModel>>> GetFilesInfoByIds(int[] fileIds)
+        {
+            var result = new Result<List<FileUploadModel>>();
+
+            var fileUploads = await _queryRepository.Table<FileUpload>().Where(x => fileIds.Contains(x.Id)).Select(fileUpload => new FileUploadModel(fileUpload)).ToListAsync();
+
+
+            result.Data = fileUploads;
+
+            return result;
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> GetFileInfoByName(string fileName)
+        {
+            var result = new Result<FileUploadModel>();
+            var fileUpload = await _queryRepository.Table<FileUpload>().FirstOrDefaultAsync(x => x.FileName == fileName);
+
+            if (fileUpload is null)
+            {
+                result.Status = ResultStatusEnum.NotFound;
+                result.Message = _sharedlocalizer["FileNotFound"];
+                return result;
+            }
+
+            var fileUploadModel = new FileUploadModel()
+            {
+                Id = fileUpload.Id,
+                FileName = fileUpload.FileName,
+                Directory = fileUpload.Directory,
+                Thumbnail = fileUpload.Thumbnail,
+                Extension = fileUpload.Extension,
+                Size = fileUpload.Size,
+                Alt = fileUpload.Alt,
+                Tags = fileUpload.Tags,
+                UploadDate = fileUpload.UploadDate
+            };
+            result.Data = fileUploadModel;
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <param name="bytes"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> UploadFromBytesAsync(int userId, FileUploadModel uploadModel, string uploadAction, byte[] bytes, CancellationToken cancellationToken = default)
+        {
+            var result = new Result<FileUploadModel>();
+            try
+            {
+                // Don't trust any file name, file extension, and file data from the request unless you trust them completely
+                // Otherwise, it is very likely to cause problems such as virus uploading, disk filling, etc
+                // In short, it is necessary to restrict and verify the upload
+                // Here, we just use the temporary folder and a random file name
+                var firstBytes = bytes.Take(64).ToArray();
+                var validateResult =
+                    _validationService.ValidateFile(firstBytes, uploadModel.FileName, bytes.Length, FileSizeEnum.Small);
+                if (validateResult != ValidationFileEnum.Ok)
+                {
+                    result.Status = ResultStatusEnum.InvalidValidation;
+                    result.Message = _validationService.GetValidationMessage(validateResult);
+                    return result;
+                }
+                var isExisted = IsDbExist(uploadModel.FileName);
+                if (isExisted && uploadAction != "Rename" && uploadAction != "Replace")
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["FileAlreadyExists"];
+                    return result;
+                }
+                var extension = Path.GetExtension(uploadModel.FileName).ToLowerInvariant();
+                var directory = GetDirectory(extension);
+                var fullDirectory = Path.Combine(uploadsPaths, directory);
+
+                var oldfileInfo = new FileInfo(Path.Combine(fullDirectory, uploadModel.FileName));
+
+                if (isExisted && uploadAction == "Rename")
+                {
+                    uploadModel.FileName = Rename(oldfileInfo);
+                }
+
+                var fileInfo = new FileInfo(Path.Combine(fullDirectory, uploadModel.FileName));
+
+
+
+                using (var fs = new FileStream(fileInfo.FullName, FileMode.Create, FileAccess.Write))
+                {
+                    await fs.WriteAsync(bytes, 0, bytes.Length, cancellationToken);
+                }
+
+                var registerDate = DateTime.UtcNow;
+                var thumbnail = GenerateThumbnail(fileInfo);
+
+                if (isExisted && uploadAction == "Replace")
+                {
+                    var existedFileUpload = _queryRepository.Table<FileUpload>().First(x => x.FileName == uploadModel.FileName);
+
+                    existedFileUpload.Size = bytes.Length;
+                    existedFileUpload.Thumbnail = thumbnail;
+                    existedFileUpload.Alt = uploadModel.Alt;
+                    existedFileUpload.Tags = uploadModel.Tags;
+                    existedFileUpload.UserId = userId;
+                    existedFileUpload.UploadDate = registerDate;
+
+                    _commandRepository.Update(existedFileUpload);
+                    await _commandRepository.SaveChangesAsync();
+
+                    uploadModel.Id = existedFileUpload.Id;
+                    uploadModel.FileName = uploadModel.FileName;
+                    uploadModel.Directory = directory;
+                    uploadModel.Size = existedFileUpload.Size;
+                    uploadModel.Thumbnail = existedFileUpload.Thumbnail;
+                    uploadModel.Extension = existedFileUpload.Extension;
+                    uploadModel.UploadDate = registerDate;
+                    uploadModel.UserId = userId;
+
+                    result.Data = uploadModel;
+
+                    return result;
+                }
+                var fileUpload = new FileUpload()
+                {
+                    FileName = uploadModel.FileName,
+                    Directory = directory,
+                    Size = bytes.Length,
+                    Extension = fileInfo.Extension,
+                    Thumbnail = thumbnail,
+                    Alt = uploadModel.Alt,
+                    Tags = uploadModel.Tags,
+                    UploadDate = registerDate,
+                    UserId = userId
+                };
+                await _commandRepository.InsertAsync(fileUpload);
+                await _commandRepository.SaveChangesAsync();
+
+                uploadModel.Id = fileUpload.Id;
+                uploadModel.FileName = uploadModel.FileName;
+                uploadModel.Directory = directory;
+                uploadModel.Size = fileUpload.Size;
+                uploadModel.Thumbnail = fileUpload.Thumbnail;
+                uploadModel.Extension = fileUpload.Extension;
+                uploadModel.UserId = userId;
+
+
+                result.Data = uploadModel;
+
+                return result;
+
+
+            }
+            catch (Exception e)
+            {
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                result.Message = e.Message;
+                return result;
+            }
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <param name="contentType"></param>
+        /// <param name="stream"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> Upload(int userId, IFormFile fileForm, string uploadAction, CancellationToken cancellationToken = default)
+        {
+            var result = new Result<FileUploadModel>();
+            try
+            {
+                var stream = fileForm.OpenReadStream();
+                var validBuffer = new byte[64];
+                stream.Read(validBuffer, 0, validBuffer.Length);
+                stream.Position = 0;
+                var firstBytes = validBuffer.Take(64).ToArray();
+                var fileName = fileForm.FileName;
+
+                var validateResult =
+                    _validationService.ValidateFile(firstBytes, fileName, fileForm.Length, FileSizeEnum.Small);
+
+                if (validateResult != ValidationFileEnum.Ok)
+                {
+                    result.Status = _validationService.GetValidationStatus(validateResult);
+
+                    result.Message = _validationService.GetValidationMessage(validateResult);
+                    return result;
+                }
+                var isExisted = IsDbExist(fileName);
+
+
+                if (isExisted && uploadAction != "Rename" && uploadAction != "Replace")
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["FileAlreadyExists"];
+                    return result;
+                }
+
+
+                var extension = Path.GetExtension(fileName).ToLowerInvariant();
+
+
+                var directory = GetDirectory(extension);
+                var fullDirectory = Path.Combine(uploadsPaths, directory);
+
+                var oldfileInfo = new FileInfo(Path.Combine(fullDirectory, fileName));
+
+
+                if (isExisted && uploadAction == "Rename")
+                {
+                    fileName = Rename(oldfileInfo);
+                }
+
+                var fileInfo = new FileInfo(Path.Combine(fullDirectory, fileName));
+
+
+                using (var fileStream = File.Create(fileInfo.FullName))
+                {
+                    await stream.CopyToAsync(fileStream);
+                }
+
+                var registerDate = DateTime.UtcNow;
+
+                var thumbnail = GenerateThumbnail(fileInfo);
+                var uploadModel = new FileUploadModel();
+                if (isExisted && uploadAction == "Replace")
+                {
+                    var existedFileUpload = _queryRepository.Table<FileUpload>().First(x => x.FileName == fileName);
+
+                    existedFileUpload.Size = fileForm.Length;
+                    existedFileUpload.Thumbnail = thumbnail;
+                    existedFileUpload.UploadDate = registerDate;
+                    existedFileUpload.UserId = userId;
+
+                    _commandRepository.Update(existedFileUpload);
+                    await _commandRepository.SaveChangesAsync();
+
+                    uploadModel.Id = existedFileUpload.Id;
+                    uploadModel.Size = existedFileUpload.Size;
+                    uploadModel.Thumbnail = existedFileUpload.Thumbnail;
+                    uploadModel.Extension = existedFileUpload.Extension;
+                    uploadModel.Directory = directory;
+                    uploadModel.UserId = userId;
+
+                    result.Data = uploadModel;
+
+                    return result;
+                }
+
+                var fileUpload = new FileUpload()
+                {
+                    FileName = fileName,
+                    Directory = directory,
+                    Size = fileForm.Length,
+                    Extension = fileInfo.Extension,
+                    Thumbnail = thumbnail,
+                    UploadDate = registerDate,
+                    UserId = userId
+                };
+
+                await _commandRepository.InsertAsync(fileUpload);
+
+                await _commandRepository.SaveChangesAsync();
+
+                uploadModel.Id = fileUpload.Id;
+                uploadModel.FileName = fileUpload.FileName;
+                uploadModel.UserId = userId;
+                uploadModel.Extension = fileUpload.Extension;
+                uploadModel.Thumbnail = fileUpload.Thumbnail;
+                uploadModel.Directory = directory;
+                uploadModel.Size = fileUpload.Size;
+
+                result.Data = uploadModel;
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[UPLOAD ERROR] {e}");
+
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                result.Message = e.Message;
+                return result;
+            }
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <param name="contentType"></param>
+        /// <param name="stream"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> UploadSmallFileStreamAsync(int userId, string? fileName, string uploadAction, string? contentType, Stream stream, CancellationToken cancellationToken = default)
+        {
+
+            var result = await UploadFromStreamAsync(userId, fileName, uploadAction, FileSizeEnum.Small, stream, contentType,
+                cancellationToken);
+
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <param name="contentType"></param>
+        /// <param name="stream"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> UploadLargeFileStreamAsync(int userId, string? fileName, string uploadAction, string? contentType, Stream stream, CancellationToken cancellationToken = default)
+        {
+
+            var result = await UploadFromStreamAsync(userId, fileName, uploadAction, FileSizeEnum.Large, stream, contentType,
+                cancellationToken);
+
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <param name="fileSize"></param>
+        /// <param name="source"></param>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> UploadFromStreamAsync(int userId, string? fileName, string uploadAction, FileSizeEnum fileSize, Stream stream, string contentType, CancellationToken cancellationToken = default)
+        {
+            var result = new Result<FileUploadModel>();
+            try
+            {
+
+
+                // for email files
+                stream.Position = 0;
+
+
+                var validateWhiteList = _validationService.ValidateFileWhiteList(fileName);
+                if (validateWhiteList != ValidationFileEnum.Ok)
+                {
+                    result.Status = ResultStatusEnum.IsNotAllowed;
+                    result.Message = _validationService.GetValidationMessage(validateWhiteList);
+                    return result;
+                }
+                if (fileSize == FileSizeEnum.Small)
+                {
+                    var validateFileLength = _validationService.ValidateFileLength(stream.Length, fileSize);
+                    if (validateFileLength != ValidationFileEnum.Ok)
+                    {
+                        result.Status = validateFileLength == ValidationFileEnum.FileIsTooLarge ? ResultStatusEnum.FileIsTooLarge : ResultStatusEnum.FileIsTooSmall;
+                        result.Message = _validationService.GetValidationMessage(validateFileLength);
+                        return result;
+                    }
+                }
+
+                var isExisted = IsDbExist(fileName);
+                if (isExisted && uploadAction != "Rename" && uploadAction != "Replace")
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["FileAlreadyExists"];
+                    return result;
+                }
+                var extension = Path.GetExtension(fileName).ToLowerInvariant();
+                var directory = GetDirectory(extension);
+                var fullDirectory = Path.Combine(uploadsPaths, directory);
+
+                var oldfileInfo = new FileInfo(Path.Combine(fullDirectory, fileName));
+
+                if (isExisted && uploadAction == "Rename")
+                {
+                    fileName = Rename(oldfileInfo);
+                }
+
+                var fileInfo = new FileInfo(Path.Combine(fullDirectory, fileName));
+
+
+                byte[] buffer = new byte[8 * 1024];
+                int len;
+                int totalLength = 0;
+                using (var streamFile = new FileStream(fileInfo.FullName, FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1024))
+                {
+                    // first time we check the signature with operation the turn to while
+                    len = await stream.ReadAsync(buffer, 0, buffer.Length);
+                    totalLength = totalLength + len;
+                    var validateSignature = _validationService.ValidateFileSignature(buffer.Take(60).ToArray(), fileInfo.Extension);
+                    if (validateSignature != ValidationFileEnum.Ok)
+                    {
+                        result.Status = ResultStatusEnum.InvalidValidation;
+                        result.Message = _validationService.GetValidationMessage(validateSignature);
+                        return result;
+                    }
+
+                    await streamFile.WriteAsync(buffer, 0, len);
+
+                    while ((len = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                    {
+                        totalLength = totalLength + len;
+                        await streamFile.WriteAsync(buffer, 0, len);
+                    }
+
+                }
+                stream.Close();
+
+                if (totalLength > _fileStorageSetting.MaxSizeLimitLargeFile && fileSize == FileSizeEnum.Large)
+                {
+                    File.Delete(fileInfo.FullName);
+                    result.Status = ResultStatusEnum.FileIsTooLarge;
+                    result.Message = _validationService.GetValidationMessage(ValidationFileEnum.FileIsTooLarge);
+                    return result;
+                }
+                var registerDate = DateTime.UtcNow;
+                var thumbnail = GenerateThumbnail(fileInfo);
+                var uploadModel = new FileUploadModel();
+
+                if (isExisted && uploadAction == "Replace")
+                {
+                    var existedFileUpload = _queryRepository.Table<FileUpload>().First(x => x.FileName == fileName);
+
+                    existedFileUpload.Size = totalLength;
+                    existedFileUpload.Thumbnail = thumbnail;
+                    existedFileUpload.UploadDate = registerDate;
+                    existedFileUpload.UserId = userId;
+
+                    _commandRepository.Update(existedFileUpload);
+                    await _commandRepository.SaveChangesAsync();
+
+                    uploadModel.Id = existedFileUpload.Id;
+                    uploadModel.Directory = directory;
+                    uploadModel.Size = existedFileUpload.Size;
+                    uploadModel.Thumbnail = existedFileUpload.Thumbnail;
+                    uploadModel.Extension = existedFileUpload.Extension;
+                    uploadModel.UploadDate = registerDate;
+                    uploadModel.UserId = userId;
+
+                    result.Data = uploadModel;
+
+                    return result;
+                }
+                var fileUpload = new FileUpload()
+                {
+                    FileName = fileName,
+                    Directory = directory,
+                    Size = totalLength,
+                    Extension = fileInfo.Extension,
+                    Thumbnail = thumbnail,
+                    UploadDate = registerDate,
+                    UserId = userId,
+                };
+                await _commandRepository.InsertAsync(fileUpload);
+                await _commandRepository.SaveChangesAsync();
+
+                uploadModel.Id = fileUpload.Id;
+                uploadModel.FileName = fileUpload.FileName;
+                uploadModel.Directory = directory;
+                uploadModel.Thumbnail = fileUpload.Thumbnail;
+                uploadModel.Extension = fileUpload.Extension;
+                uploadModel.Size = fileUpload.Size;
+                uploadModel.UploadDate = registerDate;
+                uploadModel.UserId = userId;
+
+                result.Data = uploadModel;
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                result.Message = e.Message;
+                return result;
+            }
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="base64File"></param>
+        /// <param name="fileName"></param>
+        /// <returns></returns>
+        public async Task<Result<FileUploadModel>> UploadBase64File(int userId, Base64FileUploadModel base64File, string uploadAction)
+        {
+            var result = new Result<FileUploadModel>();
+            try
+            {
+
+                var validateWhiteList = _validationService.ValidateFileWhiteList(base64File.FileName);
+                if (validateWhiteList != ValidationFileEnum.Ok)
+                {
+                    result.Status = ResultStatusEnum.IsNotAllowed;
+                    result.Message = _validationService.GetValidationMessage(validateWhiteList);
+                    return result;
+                }
+                var validateFileLength = _validationService.ValidateFileLength(base64File.FileLength, FileSizeEnum.Small);
+                if (validateFileLength != ValidationFileEnum.Ok)
+                {
+                    result.Status = validateFileLength == ValidationFileEnum.FileIsTooLarge ? ResultStatusEnum.FileIsTooLarge : ResultStatusEnum.FileIsTooSmall;
+                    result.Message = _validationService.GetValidationMessage(validateFileLength);
+                    return result;
+                }
+                var isExisted = IsDbExist(base64File.FileName);
+                if (isExisted && uploadAction != "Rename" && uploadAction != "Replace")
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["FileAlreadyExists"];
+                    return result;
+                }
+
+
+
+                var extension = Path.GetExtension(base64File.FileName).ToLowerInvariant();
+                var directory = GetDirectory(extension);
+                var fullDirectory = Path.Combine(uploadsPaths, directory);
+
+                var oldfileInfo = new FileInfo(Path.Combine(fullDirectory, base64File.FileName));
+
+                if (isExisted && uploadAction == "Rename")
+                {
+                    base64File.FileName = Rename(oldfileInfo);
+                }
+
+                var fileInfo = new FileInfo(Path.Combine(fullDirectory, base64File.FileName));
+
+
+
+
+                if (!string.IsNullOrEmpty(base64File.Base64File))
+                {
+                    var fileBytes = HydraHelper.Base64FileToBytes(base64File.Base64File);
+                    await File.WriteAllBytesAsync(fileInfo.FullName, fileBytes.FileBytes);
+                }
+                var registerDate = DateTime.UtcNow;
+                var thumbnail = GenerateThumbnail(fileInfo);
+                var uploadModel = new FileUploadModel();
+
+                if (isExisted && uploadAction == "Replace")
+                {
+                    var existedFileUpload = _queryRepository.Table<FileUpload>().First(x => x.FileName == base64File.FileName);
+
+                    existedFileUpload.Size = base64File.FileLength;
+                    existedFileUpload.Thumbnail = thumbnail;
+                    existedFileUpload.UploadDate = registerDate;
+                    existedFileUpload.UserId = userId;
+
+                    _commandRepository.Update(existedFileUpload);
+                    await _commandRepository.SaveChangesAsync();
+
+                    uploadModel.Id = existedFileUpload.Id;
+                    uploadModel.Directory = directory;
+                    uploadModel.Size = existedFileUpload.Size;
+                    uploadModel.Thumbnail = existedFileUpload.Thumbnail;
+                    uploadModel.Extension = existedFileUpload.Extension;
+                    uploadModel.UploadDate = registerDate;
+                    uploadModel.UserId = userId;
+
+                    result.Data = uploadModel;
+
+                    return result;
+                }
+                var fileUpload = new FileUpload()
+                {
+                    FileName = base64File.FileName,
+                    Directory = directory,
+                    Size = base64File.FileLength,
+                    Extension = fileInfo.Extension,
+                    Thumbnail = GenerateThumbnail(fileInfo),
+                    UploadDate = registerDate,
+                    UserId = userId,
+
+                };
+                await _commandRepository.InsertAsync(fileUpload);
+                await _commandRepository.SaveChangesAsync();
+
+                uploadModel.Id = fileUpload.Id;
+                uploadModel.FileName = fileUpload.FileName;
+                uploadModel.Directory = directory;
+                uploadModel.Thumbnail = fileUpload.Thumbnail;
+                uploadModel.Extension = fileUpload.Extension;
+                uploadModel.Size = fileUpload.Size;
+                uploadModel.UploadDate = registerDate;
+                uploadModel.UserId = userId;
+
+                result.Data = uploadModel;
+                return result;
+
+            }
+            catch (Exception e)
+            {
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                result.Message = e.Message;
+                return result;
+            }
+        }
+
+        public async Task<Result> Delete(int userId, int fileId)
+        {
+            var result = new Result();
+            var fileUpload = await _queryRepository.Table<FileUpload>().FirstOrDefaultAsync(x => x.Id == fileId && x.UserId == userId);
+            if (fileUpload is null)
+            {
+                result.Status = ResultStatusEnum.NotFound;
+                return result;
+            }
+            var directory = GetDirectory(fileUpload.Extension);
+            var filePath = Path.Combine(uploadsPaths, directory, fileUpload.FileName);
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            if (!string.IsNullOrWhiteSpace(fileUpload.Thumbnail))
+            {
+                var fileThumbPath = Path.Combine(uploadsPaths, directory, fileUpload.Thumbnail);
+                if (File.Exists(fileThumbPath))
+                {
+                    File.Delete(fileThumbPath);
+                }
+            }
+            _commandRepository.Delete(fileUpload);
+            await _commandRepository.SaveChangesAsync();
+
+            return result;
+        }
+
+        public async Task<Result<int>> WriteFilesZipAsync(int[] fileIds, Stream output, CancellationToken cancellationToken = default)
+        {
+            var result = new Result<int>();
+            var ids = fileIds?.Distinct().ToArray() ?? Array.Empty<int>();
+            if (ids.Length == 0)
+            {
+                result.Status = ResultStatusEnum.InvalidValidation;
+                return result;
+            }
+
+            var files = await _queryRepository.Table<FileUpload>()
+                .AsNoTracking()
+                .Where(x => ids.Contains(x.Id))
+                .Select(x => new { x.FileName, x.Extension, x.Thumbnail })
+                .ToListAsync(cancellationToken);
+
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var written = 0;
+
+            using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                async Task AddEntryAsync(string filePath, string name)
+                {
+                    var entryName = name;
+                    var counter = 1;
+                    while (!usedNames.Add(entryName))
+                    {
+                        entryName = $"{Path.GetFileNameWithoutExtension(name)} ({counter++}){Path.GetExtension(name)}";
+                    }
+
+                    var entry = archive.CreateEntry(entryName, CompressionLevel.Fastest);
+                    await using var entryStream = entry.Open();
+                    await using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+                    await fileStream.CopyToAsync(entryStream, cancellationToken);
+                }
+
+                foreach (var file in files)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    var directoryPath = Path.Combine(uploadsPaths, GetDirectory(file.Extension));
+                    var filePath = Path.Combine(directoryPath, file.FileName);
+                    if (!File.Exists(filePath))
+                        continue;
+
+                    await AddEntryAsync(filePath, file.FileName);
+                    written++;
+
+                    if (!string.IsNullOrWhiteSpace(file.Thumbnail))
+                    {
+                        var thumbnailName = Path.GetFileName(file.Thumbnail);
+                        var thumbnailPath = Path.Combine(directoryPath, thumbnailName);
+                        if (File.Exists(thumbnailPath))
+                            await AddEntryAsync(thumbnailPath, thumbnailName);
+                    }
+                }
+            }
+
+            if (written == 0)
+            {
+                result.Status = ResultStatusEnum.NotFound;
+                return result;
+            }
+
+            result.Data = written;
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="fileInfo"></param>
+        /// <returns></returns>
+        public string? GenerateThumbnail(FileInfo fileInfo)
+        {
+            var extension = fileInfo.Extension.ToLowerInvariant();
+            var thumbnailName = Path.GetFileNameWithoutExtension(fileInfo.FullName) + "-Thumb.jpg";
+            var thumbnailPath = Path.Combine(fileInfo.DirectoryName!, thumbnailName);
+            var thumbnailSize = _fileStorageSetting.ImageThumbnailSize;
+            var thumbnailQuality = _fileStorageSetting.ImageThumbnailQuality > 0 ? _fileStorageSetting.ImageThumbnailQuality : 75;
+
+            // A replaced upload must not keep the previous file's thumbnail.
+            if (File.Exists(thumbnailPath))
+                File.Delete(thumbnailPath);
+
+            if (_fileStorageSetting.ImagesExtensions.Split(',').Contains(extension))
+            {
+                // No thumbnail when the original is already small; clients fall back to the original file.
+                return HydraHelper.SaveThumbnail(fileInfo.FullName, thumbnailPath, thumbnailSize, thumbnailSize, thumbnailQuality)
+                    ? thumbnailName
+                    : null;
+            }
+
+            if (_fileStorageSetting.VideosExtensions.Split(',').Contains(extension))
+            {
+                var ffMpeg = new NReco.VideoConverter.FFMpegConverter();
+                ffMpeg.GetVideoThumbnail(fileInfo.FullName, thumbnailPath, 3.0f);
+                if (!File.Exists(thumbnailPath))
+                    return null;
+
+                HydraHelper.SaveThumbnail(thumbnailPath, thumbnailPath, thumbnailSize, thumbnailSize, thumbnailQuality, onlyIfSmaller: false);
+                return thumbnailName;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="bytes"></param>
+        /// <returns></returns>
+        public string ConvertSizeToString(long bytes)
+        {
+            var fileSize = new decimal(bytes);
+            var kilobyte = new decimal(1024);
+            var megabyte = new decimal(1024 * 1024);
+            var gigabyte = new decimal(1024 * 1024 * 1024);
+
+            return fileSize switch
+            {
+                _ when fileSize < kilobyte => "Less then 1KB",
+                _ when fileSize < megabyte =>
+                    $"{Math.Round(fileSize / kilobyte, fileSize < 10 * kilobyte ? 2 : 1, MidpointRounding.AwayFromZero):##,###.##}KB",
+                _ when fileSize < gigabyte =>
+                    $"{Math.Round(fileSize / megabyte, fileSize < 10 * megabyte ? 2 : 1, MidpointRounding.AwayFromZero):##,###.##}MB",
+                _ when fileSize >= gigabyte =>
+                    $"{Math.Round(fileSize / gigabyte, fileSize < 10 * gigabyte ? 2 : 1, MidpointRounding.AwayFromZero):##,###.##}GB",
+                _ => "n/a"
+            };
+        }
+
+        /// <summary>
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public string GetDirectory(string extension)
+        {
+            if (_fileStorageSetting.ImagesExtensions.Split(',').Contains(extension))
+            {
+                return "images";
+            }
+            if (_fileStorageSetting.VideosExtensions.Split(',').Contains(extension))
+            {
+                return "videos";
+            }
+            if (_fileStorageSetting.AudioExtensions.Split(',').Contains(extension))
+            {
+                return "audio";
+            }
+            if (_fileStorageSetting.DocumentsExtensions.Split(',').Contains(extension))
+            {
+                return "documents";
+            }
+            return "others";
+        }
+
+        /// <summary>
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public string[] GetDirectories()
+        {
+            string[] directories = { "images", "videos", "audio", "documents", "others", };
+            return directories;
+        }
+        /// <summary>
+        /// </summary>
+        /// <param name="objectId"></param>
+        /// <returns></returns>
+        public string Rename(FileInfo fileInfo)
+        {
+
+            var extension = fileInfo.Extension.ToLower();
+            var fileNameOnly = fileInfo.Name.Substring(0, fileInfo.Name.Length - extension.Length);
+
+            for (int i = 1; i < 2000; i++)
+            {
+                var newFileName = fileNameOnly + "-" + i + extension;
+                if (!IsDbExist(newFileName))
+                {
+                    var newFillName = Path.Combine(fileInfo.DirectoryName, newFileName);
+                    if (!File.Exists(newFillName))
+                    {
+                        return newFileName;
+                    }
+                }
+            }
+            return fileInfo.Name;
+        }
+    }
+}

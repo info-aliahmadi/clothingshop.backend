@@ -1,0 +1,224 @@
+﻿using Hydra.Kernel.Interface;
+using Hydra.Kernel.GeneralModels;
+using Hydra.Ecommerce.Core.Domain;
+using Hydra.Order.Core.Interfaces;
+using Hydra.Order.Core.Models;
+using Microsoft.EntityFrameworkCore;
+
+using Microsoft.Extensions.Localization;
+using Hydra.Kernel.Resources;
+namespace Hydra.Order.Api.Services
+{
+    public class OrderItemService : IOrderItemService
+    {
+        private readonly IQueryRepository _queryRepository;
+        private readonly ICommandRepository _commandRepository;
+        private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
+        public OrderItemService(IQueryRepository queryRepository, ICommandRepository commandRepository, IStringLocalizer<SharedResource> sharedlocalizer)
+        {
+            _sharedlocalizer = sharedlocalizer;
+            _queryRepository = queryRepository;
+            _commandRepository = commandRepository;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="orderId"></param>
+        /// <returns></returns>
+        public async Task<Result<OrderItemsResponse>> GetListByOrderId(int orderId)
+        {
+            var result = new Result<OrderItemsResponse>();
+            var list = await (from orderItem in _queryRepository.Table<OrderItem>()
+                              .Include(x => x.ProductVariant)
+                              where orderItem.OrderId == orderId
+                              select new OrderItemModel()
+                              {
+                                  Id = orderItem.Id,
+                                  OrderId = orderItem.OrderId,
+                                  ProductImagePreview = new FileStorage.Core.Models.FileUploadModel(orderItem.ProductVariant.Product.ImagePreview),
+                                  ProductVariantId = orderItem.ProductVariantId,
+                                  ProductName = orderItem.ProductVariant.Product.Name,
+                                  Quantity = orderItem.Quantity,
+                                  DiscountAmount = orderItem.DiscountAmount,
+                                  UnitPrice = orderItem.UnitPrice,
+                                  TotalPrice = orderItem.TotalPrice,
+                                  TotalPriceTax = orderItem.TotalPriceTax
+                              }).OrderByDescending(x => x.Id).ToListAsync();
+
+            var sumAmountItems = await SumAmountOrderItemsByOrderId(orderId);
+
+            result.Data = new OrderItemsResponse()
+            {
+                OrderItems = list,
+                OrderSummary = sumAmountItems,
+            };
+            
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="orderId"></param>
+        /// <returns></returns>
+        public async Task<SumOrderItemsModel> SumAmountOrderItemsByOrderId(int orderId)
+        {
+            var model = await (from order in _queryRepository.Table<Ecommerce.Core.Domain.Order>()
+                    .Include(x => x.OrderItems)
+                               select new SumOrderItemsModel()
+                               {
+                                   OrderId = order.Id,
+                                   UnitPrice = order.OrderItems.Sum(c => c.UnitPrice),
+                                   DiscountAmount = order.OrderItems.Sum(c => c.DiscountAmount),
+                                   TotalPrice = order.OrderItems.Sum(c => c.TotalPrice),
+                                   TotalPriceTax = order.OrderItems.Sum(c => c.TotalPriceTax),
+                               }).FirstAsync(x => x.OrderId == orderId);
+
+            return model;
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        public async Task<Result<OrderItemModel>> GetById(int id)
+        {
+            var result = new Result<OrderItemModel>();
+            var orderItem = await _queryRepository.Table<OrderItem>().FirstAsync(x => x.Id == id);
+
+            var orderItemModel = new OrderItemModel()
+            {
+                Id = orderItem.Id,
+                OrderId = orderItem.OrderId,
+                ProductVariantId = orderItem.ProductVariantId,
+                Quantity = orderItem.Quantity,
+                DiscountAmount = orderItem.DiscountAmount,
+                UnitPrice = orderItem.UnitPrice,
+                TotalPrice = orderItem.TotalPrice,
+                TotalPriceTax = orderItem.TotalPriceTax
+            };
+            result.Data = orderItemModel;
+
+            return result;
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="orderItemModel"></param>
+        /// <returns></returns>
+        public async Task<Result<OrderItemModel>> Add(OrderItemModel orderItemModel)
+        {
+            var result = new Result<OrderItemModel>();
+            try
+            {
+                bool isExist = await _queryRepository.Table<OrderItem>().AnyAsync(x => x.Id == orderItemModel.Id);
+                if (isExist)
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["IdAlreadyExists"];
+                    result.Errors.Add(new Error(nameof(orderItemModel.Id), _sharedlocalizer["IdAlreadyExists"]));
+                    return result;
+                }
+                var orderItem = new OrderItem()
+                {
+                    OrderId = orderItemModel.OrderId,
+                    ProductVariantId = orderItemModel.ProductVariantId,
+                    Quantity = orderItemModel.Quantity,
+                    DiscountAmount = orderItemModel.DiscountAmount,
+                    UnitPrice = orderItemModel.UnitPrice,
+                    TotalPrice = orderItemModel.TotalPrice,
+                    TotalPriceTax = orderItemModel.TotalPriceTax
+                };
+
+                await _commandRepository.InsertAsync(orderItem);
+                await _commandRepository.SaveChangesAsync();
+
+                orderItemModel.Id = orderItem.Id;
+
+                result.Data = orderItemModel;
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Message = e.Message;
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                return result;
+            }
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="orderItemModel"></param>
+        /// <returns></returns>
+        public async Task<Result<OrderItemModel>> Update(OrderItemModel orderItemModel)
+        {
+            var result = new Result<OrderItemModel>();
+            try
+            {
+                var orderItem = await _queryRepository.Table<OrderItem>().FirstOrDefaultAsync(x => x.Id == orderItemModel.Id);
+                if (orderItem is null)
+                {
+                    result.Status = ResultStatusEnum.NotFound;
+                    result.Message = _sharedlocalizer["OrderItemNotFound"];
+                    return result;
+                }
+                bool isExist = await _queryRepository.Table<OrderItem>().AnyAsync(x => x.Id != orderItemModel.Id);
+                if (isExist)
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["IdAlreadyExists"];
+                    result.Errors.Add(new Error(nameof(orderItemModel.Id), _sharedlocalizer["IdAlreadyExists"]));
+                    return result;
+                }
+                orderItem.OrderId = orderItemModel.OrderId;
+                orderItem.ProductVariantId = orderItemModel.ProductVariantId;
+                orderItem.Quantity = orderItemModel.Quantity;
+                orderItem.DiscountAmount = orderItemModel.DiscountAmount;
+                orderItem.UnitPrice = orderItemModel.UnitPrice;
+                orderItem.TotalPrice = orderItemModel.TotalPrice;
+                orderItem.TotalPriceTax = orderItemModel.TotalPriceTax;
+
+                _commandRepository.Update(orderItem);
+                await _commandRepository.SaveChangesAsync();
+
+                result.Data = orderItemModel;
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Message = e.Message;
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                return result;
+            }
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        public async Task<Result> Delete(int id)
+        {
+            var result = new Result();
+            var orderItem = await _queryRepository.Table<OrderItem>().FirstOrDefaultAsync(x => x.Id == id);
+            if (orderItem is null)
+            {
+                result.Status = ResultStatusEnum.NotFound;
+                result.Message = _sharedlocalizer["OrderItemNotFound"];
+                return result;
+            }
+
+            _commandRepository.Delete(orderItem);
+            await _commandRepository.SaveChangesAsync();
+
+            return result;
+        }
+
+    }
+}

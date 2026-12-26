@@ -1,0 +1,257 @@
+using EFCoreSecondLevelCacheInterceptor;
+using Hydra.Ecommerce.Core.Domain;
+using Hydra.Ecommerce.Core.Enums;
+using Hydra.Kernel.GeneralModels;
+using Hydra.Kernel.Interface;
+using Hydra.Product.Core.Interfaces;
+using Hydra.Product.Core.Models;
+using Microsoft.EntityFrameworkCore;
+using System.Linq.Dynamic.Core;
+
+using Microsoft.Extensions.Localization;
+using Hydra.Kernel.Resources;
+namespace Hydra.Product.Api.Services
+{
+    public class ProductAttributeService : IProductAttributeService
+    {
+        private readonly IQueryRepository _queryRepository;
+        private readonly ICommandRepository _commandRepository;
+        private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
+        public ProductAttributeService(IQueryRepository queryRepository, ICommandRepository commandRepository, IStringLocalizer<SharedResource> sharedlocalizer)
+        {
+            _sharedlocalizer = sharedlocalizer;
+            _queryRepository = queryRepository;
+            _commandRepository = commandRepository;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="attributeTypes"></param>
+        /// <returns></returns>
+        public Result<List<ProductAttributeModel>> GetPublishedAttributeByAttributeTypesList(AttributeType[] attributeTypes)
+        {
+            var result = new Result<List<ProductAttributeModel>>();
+            var list = _queryRepository.Table<ProductAttribute>().Where(x => attributeTypes.Contains(x.AttributeType))
+                  .Select(productAttribute => new ProductAttributeModel()
+                  {
+                      Id = productAttribute.Id,
+                      DisplayName = productAttribute.DisplayName,
+                      Key = productAttribute.Key,
+                      AttributeType = productAttribute.AttributeType,
+                      Description = productAttribute.Description,
+                      DisplayOrder = productAttribute.DisplayOrder,
+                      ImagePreviewId = productAttribute.ImagePreviewId,
+                      ImagePreview = new FileStorage.Core.Models.FileUploadModel(productAttribute.ImagePreview)
+
+                  }).OrderBy(x => x.DisplayOrder).ToList();
+
+            result.Data = list;
+
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public Result<List<ProductAttributeModel>> GetPublishedProductAttributesList()
+        {
+            var result = new Result<List<ProductAttributeModel>>();
+            var list = _queryRepository.Table<ProductAttribute>()
+                .Select(productAttribute => new ProductAttributeModel()
+                {
+                    Id = productAttribute.Id,
+                    DisplayName = productAttribute.DisplayName,
+                    Key = productAttribute.Key,
+                    AttributeType = productAttribute.AttributeType,
+                    Description = productAttribute.Description,
+                    DisplayOrder = productAttribute.DisplayOrder,
+                    ImagePreviewId = productAttribute.ImagePreviewId,
+                    ImagePreview = new FileStorage.Core.Models.FileUploadModel(productAttribute.ImagePreview)
+                }).OrderBy(x => x.DisplayOrder).Cacheable().ToList();
+
+            result.Data = list;
+
+            return result;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        private List<ProductAttributeModel> GetProductAttributesList()
+        {
+            var list = _queryRepository.Table<ProductAttribute>()
+                .Select(productAttribute => new ProductAttributeModel()
+                {
+                    Id = productAttribute.Id,
+                    DisplayName = productAttribute.DisplayName,
+                    Key = productAttribute.Key,
+                    AttributeType = productAttribute.AttributeType,
+                    Description = productAttribute.Description,
+                    DisplayOrder = productAttribute.DisplayOrder,
+                    ImagePreviewId = productAttribute.ImagePreviewId,
+                    ImagePreview = new FileStorage.Core.Models.FileUploadModel(productAttribute.ImagePreview),
+                }).OrderBy(x => x.AttributeType).ThenBy(x => x.DisplayOrder).Cacheable().ToList();
+
+            return list;
+        }
+
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <returns></returns>
+        public Result<List<ProductAttributeModel>> GetList()
+        {
+            var result = new Result<List<ProductAttributeModel>>();
+
+            var list = GetProductAttributesList();
+
+            result.Data = list;
+
+            return result;
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <returns></returns>
+        public Result<List<ProductAttributeModel>> GetListForSelect()
+        {
+            var result = new Result<List<ProductAttributeModel>>();
+
+            result.Data = GetProductAttributesList();
+
+            return result;
+        }
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        public Result<ProductAttributeModel> GetById(int id)
+        {
+            var result = new Result<ProductAttributeModel>();
+
+            result.Data = GetProductAttributesList().FirstOrDefault(x => x.Id == id) ?? new ProductAttributeModel();
+
+            return result;
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="productAttributeModel"></param>
+        /// <returns></returns>
+        public async Task<Result<ProductAttributeModel>> Add(ProductAttributeModel productAttributeModel)
+        {
+            var result = new Result<ProductAttributeModel>();
+            try
+            {
+                var isExist = await _queryRepository.Table<ProductAttribute>().AnyAsync(x => x.Id != productAttributeModel.Id && x.DisplayName == productAttributeModel.DisplayName);
+                if (isExist)
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["NameAlreadyExists"];
+                    result.Errors.Add(new Error(nameof(productAttributeModel.Id), _sharedlocalizer["NameAlreadyExists"]));
+                    return result;
+                }
+                var date = DateTime.UtcNow;
+                var productAttribute = new Ecommerce.Core.Domain.ProductAttribute()
+                {
+                    Id = productAttributeModel.Id,
+                    DisplayName = productAttributeModel.DisplayName,
+                    Key = productAttributeModel.Key,
+                    AttributeType = productAttributeModel.AttributeType,
+                    Description = productAttributeModel.Description,
+                    DisplayOrder = productAttributeModel.DisplayOrder,
+                    ImagePreviewId = productAttributeModel.ImagePreviewId
+
+                };
+
+                await _commandRepository.InsertAsync(productAttribute);
+                await _commandRepository.SaveChangesAsync();
+
+                productAttributeModel.Id = productAttribute.Id;
+
+                result.Data = productAttributeModel;
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Message = e.Message;
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                return result;
+            }
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="productAttributeModel"></param>
+        /// <returns></returns>
+        public async Task<Result<ProductAttributeModel>> Update(ProductAttributeModel productAttributeModel)
+        {
+            var result = new Result<ProductAttributeModel>();
+            try
+            {
+                var productAttribute = await _queryRepository.Table<ProductAttribute>().FirstOrDefaultAsync(x => x.Id == productAttributeModel.Id);
+                if (productAttribute is null)
+                {
+                    result.Status = ResultStatusEnum.NotFound;
+                    result.Message = _sharedlocalizer["ProductAttributeNotFound"];
+                    return result;
+                }
+                var isExist = await _queryRepository.Table<ProductAttribute>().AnyAsync(x => x.Id != productAttributeModel.Id && x.DisplayName == productAttribute.DisplayName);
+                if (isExist)
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["NameAlreadyExists"];
+                    result.Errors.Add(new Error(nameof(productAttributeModel.Id), _sharedlocalizer["NameAlreadyExists"]));
+                    return result;
+                }
+
+                productAttribute.DisplayName = productAttributeModel.DisplayName;
+                productAttribute.Key = productAttributeModel.Key;
+                productAttribute.AttributeType = productAttributeModel.AttributeType;
+                productAttribute.Description = productAttributeModel.Description;
+                productAttribute.DisplayOrder = productAttributeModel.DisplayOrder;
+                productAttribute.ImagePreviewId = productAttributeModel.ImagePreviewId;
+
+                _commandRepository.Update(productAttribute);
+                await _commandRepository.SaveChangesAsync();
+
+                result.Data = productAttributeModel;
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Message = e.Message;
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                return result;
+            }
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        public async Task<Result> Delete(int id)
+        {
+            var result = new Result();
+            var productAttribute = await _queryRepository.Table<ProductAttribute>()
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            _commandRepository.Delete(productAttribute);
+            await _commandRepository.SaveChangesAsync();
+
+            return result;
+        }
+
+    }
+}

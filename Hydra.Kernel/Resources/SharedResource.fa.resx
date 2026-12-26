@@ -1,0 +1,1195 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="InvalidCode" xml:space="preserve">
+    <value>کد نامعتبر است. درخواست شده توسط: {0}</value>
+  </data>
+  <data name="CouldNotExternalProvider" xml:space="preserve">
+    <value>نمی توان اطلاعات را از یک ارائه دهنده خارجی دریافت کرد</value>
+  </data>
+  <data name="Email or password is invalid.; Requested By: {0}" xml:space="preserve">
+    <value>ایمیل یا رمز عبور نامعتبر است. درخواست شده توسط: {0}</value>
+  </data>
+  <data name="Error from external provider: {0}" xml:space="preserve">
+    <value>خطا از ارائه دهنده خارجی: {0}</value>
+  </data>
+  <data name="External Login Failure for user: {0}" xml:space="preserve">
+    <value>عدم موفقیت ورود به سیستم خارجی برای کاربر: {0}</value>
+  </data>
+  <data name="Failed to verify phone number" xml:space="preserve">
+    <value>شماره تلفن تأیید نشد</value>
+  </data>
+  <data name="Input data are invalid.; Requested By: {0}" xml:space="preserve">
+    <value>داده های ورودی نامعتبر است. درخواست شده توسط: {0}</value>
+  </data>
+  <data name="Invalid login attempt." xml:space="preserve">
+    <value>تلاش برای ورود نامعتبر است.</value>
+  </data>
+  <data name="Please confirm your account by clicking this link: &lt;a href='{0}'&gt;link&lt;/a&gt;" xml:space="preserve">
+    <value>لطفاً با کلیک کردن روی این پیوند حساب خود را تأیید کنید: &lt;a href='{0}'&gt;پیوند&lt;/a&gt;</value>
+  </data>
+  <data name="Redirect the user {0} to ExternalLoginConfirmation" xml:space="preserve">
+    <value>کاربر {0} را به ExternalLoginConfirmation هدایت کنید</value>
+  </data>
+  <data name="Security Code" xml:space="preserve">
+    <value>کد امنیتی</value>
+  </data>
+  <data name="Send email action throws an error" xml:space="preserve">
+    <value>ارسال ایمیل با خطا مواجه شد</value>
+  </data>
+  <data name="Send sms action throws an error" xml:space="preserve">
+    <value>ارسال پیامک با خطا مواجه شد</value>
+  </data>
+  <data name="The operation failed.; Requested By: {0}" xml:space="preserve">
+    <value>عملیات شکست خورد. درخواست شده توسط: {0}</value>
+  </data>
+  <data name="The user could not create a new account after external login.;" xml:space="preserve">
+    <value>کاربر نمی تواند پس از ورود خارجی یک حساب کاربری جدید ایجاد کند.</value>
+  </data>
+  <data name="The user could not create a new account.; Requested By: {0}" xml:space="preserve">
+    <value>کاربر نمی تواند یک حساب کاربری جدید ایجاد کند. درخواست شده توسط: {0}</value>
+  </data>
+  <data name="The user created a new account with the password." xml:space="preserve">
+    <value>کاربر یک حساب کاربری جدید با رمز عبور ایجاد کرد.</value>
+  </data>
+  <data name="The user logged out." xml:space="preserve">
+    <value>کاربر از سیستم خارج شد.</value>
+  </data>
+  <data name="Token generator returned null.; Requested By: {0}" xml:space="preserve">
+    <value>مولد توکن باطل شد. درخواست شده توسط: {0}</value>
+  </data>
+  <data name="User account locked out..; Requested By: {0}" xml:space="preserve">
+    <value>حساب کاربری قفل شد..; درخواست شده توسط: {0}</value>
+  </data>
+  <data name="User confirmed the code.; Requested By: {0}" xml:space="preserve">
+    <value>کاربر کد را تایید کرد. درخواست شده توسط: {0}</value>
+  </data>
+  <data name="User created an account using {0} provider; Requested By: {1}" xml:space="preserve">
+    <value>کاربر با استفاده از ارائه دهنده {0} یک حساب ایجاد کرد. درخواست شده توسط: {1}</value>
+  </data>
+  <data name="User logged in with {0} provider." xml:space="preserve">
+    <value>کاربر با ارائه دهنده {0} وارد شده است.</value>
+  </data>
+  <data name="User logged in with {0}." xml:space="preserve">
+    <value>کاربر با {0} وارد شده است.</value>
+  </data>
+  <data name="User not found.;" xml:space="preserve">
+    <value>کاربر پیدا نشد.</value>
+  </data>
+  <data name="Your security code is:" xml:space="preserve">
+    <value>کد امنیتی شما این است:</value>
+  </data>
+  <data name="{0} action does not Succeeded" xml:space="preserve">
+    <value>عمل {0} با موفقیت انجام نشد</value>
+  </data>
+  <data name="{0} action throws an error" xml:space="preserve">
+    <value>عمل {0} یک خطا ایجاد می کند</value>
+  </data>
+  <data name="{0}; Requested By: {1}" xml:space="preserve">
+    <value>{0}؛ درخواست شده توسط: {1}</value>
+  </data>
+  <data name="Email or password are invalid.; Requested By: {0} " xml:space="preserve">
+    <value>ایمیل یا رمز عبور اشتباه است</value>
+    <comment>Email or password are invalid.; Requested By: {0} </comment>
+  </data>
+  <data name="DicountNotFound" xml:space="preserve">
+    <value>کد تخفیف یافت نشد!</value>
+  </data>
+  <data name="DiscountDateExpired" xml:space="preserve">
+    <value>کد تخفیف منقضی شد!</value>
+  </data>
+  <data name="DiscountLimitExpired" xml:space="preserve">
+    <value>تعداد استفاده از کد تخفیف پایان یافت!</value>
+  </data>
+  <data name="ProductVariantNotFound" xml:space="preserve">
+    <value> {0} یافت نشد</value>
+  </data>
+  <data name="UnitPriceNotMatch" xml:space="preserve">
+    <value>قیمت این محصول {0} تغییر کرده است</value>
+  </data>
+  <data name="OrderHaveNotItems" xml:space="preserve">
+    <value>محصولی در سفارش شما یافت نشد</value>
+  </data>
+  <data name="FinalPriceNotMatch" xml:space="preserve">
+    <value>اختلاف در محاسبه قیمت</value>
+  </data>
+  <data name="InsufficientStock" xml:space="preserve">
+    <value>موجودی {1} | {0} پایان یافت</value>
+  </data>
+  <data name="InventoryNotFound" xml:space="preserve">
+    <value>برای  {0} {1} موجودی یافت نشد</value>
+  </data>
+  <data name="AddressNotFound" xml:space="preserve">
+    <value>آدرس یافت نشد</value>
+  </data>
+  <data name="InvoiceBrandName" xml:space="preserve">
+    <value>کلات‌شاپ</value>
+  </data>
+  <data name="InvoiceTitle" xml:space="preserve">
+    <value>فاکتور</value>
+  </data>
+  <data name="InvoiceOrderNumber" xml:space="preserve">
+    <value>شماره سفارش</value>
+  </data>
+  <data name="InvoiceDate" xml:space="preserve">
+    <value>تاریخ</value>
+  </data>
+  <data name="InvoiceStatus" xml:space="preserve">
+    <value>وضعیت</value>
+  </data>
+  <data name="InvoicePayment" xml:space="preserve">
+    <value>پرداخت</value>
+  </data>
+  <data name="InvoiceReference" xml:space="preserve">
+    <value>کد پیگیری</value>
+  </data>
+  <data name="InvoiceBillTo" xml:space="preserve">
+    <value>صورتحساب به نام</value>
+  </data>
+  <data name="InvoiceProduct" xml:space="preserve">
+    <value>محصول</value>
+  </data>
+  <data name="InvoiceQuantity" xml:space="preserve">
+    <value>تعداد</value>
+  </data>
+  <data name="InvoiceUnitPrice" xml:space="preserve">
+    <value>قیمت واحد</value>
+  </data>
+  <data name="InvoiceDiscount" xml:space="preserve">
+    <value>تخفیف</value>
+  </data>
+  <data name="InvoiceLineTotal" xml:space="preserve">
+    <value>جمع</value>
+  </data>
+  <data name="InvoiceSubtotal" xml:space="preserve">
+    <value>جمع جزء</value>
+  </data>
+  <data name="InvoiceShipping" xml:space="preserve">
+    <value>هزینه ارسال</value>
+  </data>
+  <data name="InvoiceTax" xml:space="preserve">
+    <value>مالیات</value>
+  </data>
+  <data name="InvoiceGrandTotal" xml:space="preserve">
+    <value>مبلغ نهایی</value>
+  </data>
+  <data name="InvoiceThankYou" xml:space="preserve">
+    <value>از خرید شما در کلات‌شاپ سپاسگزاریم</value>
+  </data>
+  <data name="InvoicePage" xml:space="preserve">
+    <value>صفحه</value>
+  </data>
+  <data name="InvoiceOrderNotFound" xml:space="preserve">
+    <value>سفارش یافت نشد</value>
+  </data>
+  <data name="InvoiceOnlyForPaidOrders" xml:space="preserve">
+    <value>فاکتور فقط برای سفارش‌های پرداخت‌شده در دسترس است</value>
+  </data>
+  <data name="OrderStatus_Pending" xml:space="preserve">
+    <value>در انتظار</value>
+  </data>
+  <data name="OrderStatus_Processing" xml:space="preserve">
+    <value>در حال پردازش</value>
+  </data>
+  <data name="OrderStatus_Complete" xml:space="preserve">
+    <value>تکمیل شده</value>
+  </data>
+  <data name="OrderStatus_Cancelled" xml:space="preserve">
+    <value>لغو شده</value>
+  </data>
+  <data name="PaymentStatus_Pending" xml:space="preserve">
+    <value>در انتظار</value>
+  </data>
+  <data name="PaymentStatus_Authorized" xml:space="preserve">
+    <value>تأیید شده</value>
+  </data>
+  <data name="PaymentStatus_Paid" xml:space="preserve">
+    <value>پرداخت شده</value>
+  </data>
+  <data name="PaymentStatus_Failed" xml:space="preserve">
+    <value>ناموفق</value>
+  </data>
+  <data name="PaymentStatus_PartiallyRefunded" xml:space="preserve">
+    <value>بخشی برگشت شده</value>
+  </data>
+  <data name="PaymentStatus_Refunded" xml:space="preserve">
+    <value>برگشت شده</value>
+  </data>
+  <data name="PaymentStatus_Voided" xml:space="preserve">
+    <value>باطل شده</value>
+  </data>
+  <data name="PaymentMethod_CreditCard" xml:space="preserve">
+    <value>کارت اعتباری</value>
+  </data>
+  <data name="PaymentMethod_PayPal" xml:space="preserve">
+    <value>پی‌پال</value>
+  </data>
+  <data name="PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>انتقال بانکی</value>
+  </data>
+  <data name="PaymentMethod_CashOnDelivery" xml:space="preserve">
+    <value>پرداخت در محل</value>
+  </data>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>دسترسی مجاز نیست</value>
+  </data>
+  <data name="IdAlreadyExists" xml:space="preserve">
+    <value>شناسه از قبل وجود دارد</value>
+  </data>
+  <data name="NameAlreadyExists" xml:space="preserve">
+    <value>نام از قبل وجود دارد</value>
+  </data>
+  <data name="TitleAlreadyExists" xml:space="preserve">
+    <value>عنوان از قبل وجود دارد</value>
+  </data>
+  <data name="KeyAlreadyExists" xml:space="preserve">
+    <value>کلید از قبل وجود دارد</value>
+  </data>
+  <data name="SubjectAlreadyExists" xml:space="preserve">
+    <value>موضوع از قبل وجود دارد</value>
+  </data>
+  <data name="SkuAlreadyExists" xml:space="preserve">
+    <value>کد کالا از قبل وجود دارد</value>
+  </data>
+  <data name="TaxRateAlreadyExists" xml:space="preserve">
+    <value>نرخ مالیات از قبل وجود دارد</value>
+  </data>
+  <data name="FileAlreadyExists" xml:space="preserve">
+    <value>فایل از قبل وجود دارد</value>
+  </data>
+  <data name="MenuAlreadyExists" xml:space="preserve">
+    <value>منو از قبل وجود دارد</value>
+  </data>
+  <data name="MenuNameAlreadyExists" xml:space="preserve">
+    <value>نام منو از قبل وجود دارد</value>
+  </data>
+  <data name="TopicAlreadyExists" xml:space="preserve">
+    <value>موضوع از قبل وجود دارد</value>
+  </data>
+  <data name="TopicNameAlreadyExists" xml:space="preserve">
+    <value>نام موضوع از قبل وجود دارد</value>
+  </data>
+  <data name="TagAlreadyExists" xml:space="preserve">
+    <value>برچسب از قبل وجود دارد</value>
+  </data>
+  <data name="TagNameAlreadyExists" xml:space="preserve">
+    <value>نام برچسب از قبل وجود دارد</value>
+  </data>
+  <data name="MessageAlreadyExists" xml:space="preserve">
+    <value>پیام از قبل وجود دارد</value>
+  </data>
+  <data name="PermissionAlreadyExists" xml:space="preserve">
+    <value>مجوز از قبل وجود دارد</value>
+  </data>
+  <data name="PermissionNameAlreadyExists" xml:space="preserve">
+    <value>نام مجوز از قبل وجود دارد</value>
+  </data>
+  <data name="RoleAlreadyExists" xml:space="preserve">
+    <value>نقش از قبل وجود دارد</value>
+  </data>
+  <data name="RoleNameAlreadyExists" xml:space="preserve">
+    <value>نام نقش از قبل وجود دارد</value>
+  </data>
+  <data name="RolePermissionAlreadyAssigned" xml:space="preserve">
+    <value>نقش و مجوز از قبل تخصیص داده شده‌اند</value>
+  </data>
+  <data name="UsernameAlreadyExists" xml:space="preserve">
+    <value>نام کاربری از قبل وجود دارد</value>
+  </data>
+  <data name="PhoneNumberAlreadyExists" xml:space="preserve">
+    <value>شماره تلفن از قبل وجود دارد</value>
+  </data>
+  <data name="EmailAlreadyExists" xml:space="preserve">
+    <value>ایمیل از قبل وجود دارد</value>
+  </data>
+  <data name="CouponCodeAlreadyExists" xml:space="preserve">
+    <value>کد تخفیف از قبل وجود دارد</value>
+  </data>
+  <data name="ProductNameAlreadyExists" xml:space="preserve">
+    <value>نام محصول از قبل وجود دارد</value>
+  </data>
+  <data name="ProductSkuAlreadyExists" xml:space="preserve">
+    <value>کد کالای محصول از قبل وجود دارد</value>
+  </data>
+  <data name="ProductSlugAlreadyExists" xml:space="preserve">
+    <value>اسلاگ محصول از قبل وجود دارد</value>
+  </data>
+  <data name="ProductSlugInvalid" xml:space="preserve">
+    <value>اسلاگ محصول نامعتبر است</value>
+  </data>
+  <data name="OrderNotFound" xml:space="preserve">
+    <value>سفارش یافت نشد</value>
+  </data>
+  <data name="PaymentNotFound" xml:space="preserve">
+    <value>پرداخت یافت نشد</value>
+  </data>
+  <data name="ProductNotFound" xml:space="preserve">
+    <value>محصول یافت نشد</value>
+  </data>
+  <data name="ArticleNotFound" xml:space="preserve">
+    <value>مقاله یافت نشد</value>
+  </data>
+  <data name="PageNotFound" xml:space="preserve">
+    <value>صفحه یافت نشد</value>
+  </data>
+  <data name="BundleNotFound" xml:space="preserve">
+    <value>بسته یافت نشد</value>
+  </data>
+  <data name="CategoryNotFound" xml:space="preserve">
+    <value>دسته‌بندی یافت نشد</value>
+  </data>
+  <data name="CountryNotFound" xml:space="preserve">
+    <value>کشور یافت نشد</value>
+  </data>
+  <data name="DiscountNotFound" xml:space="preserve">
+    <value>تخفیف یافت نشد</value>
+  </data>
+  <data name="EmailNotFound" xml:space="preserve">
+    <value>ایمیل یافت نشد</value>
+  </data>
+  <data name="LinkNotFound" xml:space="preserve">
+    <value>لینک یافت نشد</value>
+  </data>
+  <data name="LinkSectionNotFound" xml:space="preserve">
+    <value>بخش لینک یافت نشد</value>
+  </data>
+  <data name="ManufacturerNotFound" xml:space="preserve">
+    <value>تولیدکننده یافت نشد</value>
+  </data>
+  <data name="MessageNotFound" xml:space="preserve">
+    <value>پیام یافت نشد</value>
+  </data>
+  <data name="OrderDiscountNotFound" xml:space="preserve">
+    <value>تخفیف سفارش یافت نشد</value>
+  </data>
+  <data name="OrderItemNotFound" xml:space="preserve">
+    <value>آیتم سفارش یافت نشد</value>
+  </data>
+  <data name="ProductAttributeNotFound" xml:space="preserve">
+    <value>ویژگی محصول یافت نشد</value>
+  </data>
+  <data name="ProductReviewNotFound" xml:space="preserve">
+    <value>نظر محصول یافت نشد</value>
+  </data>
+  <data name="ProductReviewHelpfulnessNotFound" xml:space="preserve">
+    <value>رأی مفید بودن نظر یافت نشد</value>
+  </data>
+  <data name="ProductTagNotFound" xml:space="preserve">
+    <value>برچسب محصول یافت نشد</value>
+  </data>
+  <data name="SearchTermNotFound" xml:space="preserve">
+    <value>عبارت جستجو یافت نشد</value>
+  </data>
+  <data name="ShipmentNotFound" xml:space="preserve">
+    <value>ارسال یافت نشد</value>
+  </data>
+  <data name="ShipmentItemNotFound" xml:space="preserve">
+    <value>آیتم ارسال یافت نشد</value>
+  </data>
+  <data name="ShoppingCartItemNotFound" xml:space="preserve">
+    <value>آیتم سبد خرید یافت نشد</value>
+  </data>
+  <data name="SlideshowNotFound" xml:space="preserve">
+    <value>اسلایدشو یافت نشد</value>
+  </data>
+  <data name="StateProvinceNotFound" xml:space="preserve">
+    <value>استان یافت نشد</value>
+  </data>
+  <data name="SubscribeNotFound" xml:space="preserve">
+    <value>مشترک یافت نشد</value>
+  </data>
+  <data name="SubscribeLabelNotFound" xml:space="preserve">
+    <value>برچسب اشتراک یافت نشد</value>
+  </data>
+  <data name="TaxCategoryNotFound" xml:space="preserve">
+    <value>دسته مالیاتی یافت نشد</value>
+  </data>
+  <data name="TaxRateNotFound" xml:space="preserve">
+    <value>نرخ مالیات یافت نشد</value>
+  </data>
+  <data name="VariantNotFound" xml:space="preserve">
+    <value>گونه محصول یافت نشد</value>
+  </data>
+  <data name="SettingRowNotFound" xml:space="preserve">
+    <value>ردیف یافت نشد</value>
+  </data>
+  <data name="FileNotFound" xml:space="preserve">
+    <value>فایل یافت نشد</value>
+  </data>
+  <data name="UserNotFound" xml:space="preserve">
+    <value>کاربر یافت نشد</value>
+  </data>
+  <data name="UserIdentityNotFound" xml:space="preserve">
+    <value>هویت کاربر یافت نشد</value>
+  </data>
+  <data name="RoleNotFound" xml:space="preserve">
+    <value>نقش یافت نشد</value>
+  </data>
+  <data name="PermissionNotFound" xml:space="preserve">
+    <value>مجوز یافت نشد</value>
+  </data>
+  <data name="MenuNotFound" xml:space="preserve">
+    <value>منو یافت نشد</value>
+  </data>
+  <data name="TopicNotFound" xml:space="preserve">
+    <value>موضوع یافت نشد</value>
+  </data>
+  <data name="TagNotFound" xml:space="preserve">
+    <value>برچسب یافت نشد</value>
+  </data>
+  <data name="ValidationFailed" xml:space="preserve">
+    <value>اعتبارسنجی ناموفق بود</value>
+  </data>
+  <data name="EmailInvalid" xml:space="preserve">
+    <value>ایمیل نامعتبر است</value>
+  </data>
+  <data name="InvalidCustomer" xml:space="preserve">
+    <value>مشتری نامعتبر است</value>
+  </data>
+  <data name="InvalidRequest" xml:space="preserve">
+    <value>درخواست نامعتبر است</value>
+  </data>
+  <data name="InvalidPushSubscription" xml:space="preserve">
+    <value>اشتراک اعلان نامعتبر است</value>
+  </data>
+  <data name="NoteRequired" xml:space="preserve">
+    <value>یادداشت الزامی است</value>
+  </data>
+  <data name="NoSenderSpecified" xml:space="preserve">
+    <value>فرستنده‌ای مشخص نشده است</value>
+  </data>
+  <data name="SmtpOperationFailed" xml:space="preserve">
+    <value>عملیات SMTP ناموفق بود</value>
+  </data>
+  <data name="SmtpUsernameNotConfigured" xml:space="preserve">
+    <value>نام کاربری SMTP پیکربندی نشده است</value>
+  </data>
+  <data name="AmountNotValid" xml:space="preserve">
+    <value>مبلغ معتبر نیست</value>
+  </data>
+  <data name="PaymentCreditCardOnly" xml:space="preserve">
+    <value>ایجاد پرداخت فقط برای کارت اعتباری معتبر است</value>
+  </data>
+  <data name="OrderCannotUpdateDeleted" xml:space="preserve">
+    <value>نمی‌توان سفارش حذف‌شده را به‌روزرسانی کرد. ابتدا بازیابی کنید.</value>
+  </data>
+  <data name="OrderCannotDeleteReferenced" xml:space="preserve">
+    <value>این سفارش به‌دلیل ارجاع از سایر رکوردها قابل حذف دائمی نیست.</value>
+  </data>
+  <data name="ProductCannotDeleteHasOrders" xml:space="preserve">
+    <value>این محصول به‌دلیل وجود سفارش‌های مرتبط قابل حذف دائمی نیست.</value>
+  </data>
+  <data name="ProductCannotDeleteReferenced" xml:space="preserve">
+    <value>این محصول به‌دلیل ارجاع از سایر رکوردها قابل حذف دائمی نیست.</value>
+  </data>
+  <data name="ManufacturerCannotDeleteHasItems" xml:space="preserve">
+    <value>تولیدکننده آیتم مرتبط دارد و قابل حذف نیست</value>
+  </data>
+  <data name="OnlyPendingOrdersCanCancel" xml:space="preserve">
+    <value>فقط سفارش‌های در انتظار قابل لغو هستند</value>
+  </data>
+  <data name="OnlyPendingOrdersCanCancelByAdmin" xml:space="preserve">
+    <value>فقط سفارش‌های در انتظار با عملیات لغو ادمین قابل لغو هستند.</value>
+  </data>
+  <data name="CannotCancelPaidOrder" xml:space="preserve">
+    <value>با این عملیات نمی‌توان سفارش پرداخت‌شده را لغو کرد.</value>
+  </data>
+  <data name="OnlyPendingUnpaidCanRetryPayment" xml:space="preserve">
+    <value>فقط سفارش‌های در انتظار و پرداخت‌نشده می‌توانند پرداخت را تکرار کنند</value>
+  </data>
+  <data name="RetryPaymentZarinPalOnly" xml:space="preserve">
+    <value>تکرار پرداخت فقط برای پرداخت بانکی (زرین‌پال) در دسترس است</value>
+  </data>
+  <data name="OrderAlreadyPaid" xml:space="preserve">
+    <value>سفارش از قبل پرداخت شده است</value>
+  </data>
+  <data name="OrderAlreadyHasSuccessfulPayment" xml:space="preserve">
+    <value>سفارش از قبل پرداخت موفق دارد</value>
+  </data>
+  <data name="StockQuantityCannotBeNegative" xml:space="preserve">
+    <value>موجودی نمی‌تواند منفی باشد</value>
+  </data>
+  <data name="ItemAlreadyInWishlist" xml:space="preserve">
+    <value>آیتم از قبل در علاقه‌مندی‌هاست</value>
+  </data>
+  <data name="ItemNotFoundInCart" xml:space="preserve">
+    <value>آیتم در سبد خرید یافت نشد</value>
+  </data>
+  <data name="ItemNotFoundInWishlist" xml:space="preserve">
+    <value>آیتم در علاقه‌مندی‌ها یافت نشد</value>
+  </data>
+  <data name="UserReviewAlreadyAdded" xml:space="preserve">
+    <value>نظر کاربر از قبل ثبت شده است</value>
+  </data>
+  <data name="UserReviewNotFound" xml:space="preserve">
+    <value>نظر کاربر یافت نشد</value>
+  </data>
+  <data name="UserReviewNotAuthorized" xml:space="preserve">
+    <value>مجاز به دسترسی به این نظر نیستید</value>
+  </data>
+  <data name="NotAllowedUpdateMessageSent" xml:space="preserve">
+    <value>به‌روزرسانی پیام ارسال‌شده مجاز نیست</value>
+  </data>
+  <data name="NotAllowedDeleteMessageSent" xml:space="preserve">
+    <value>حذف پیام ارسال‌شده مجاز نیست</value>
+  </data>
+  <data name="NotAllowedUpdateEmailSent" xml:space="preserve">
+    <value>به‌روزرسانی ایمیل ارسال‌شده مجاز نیست</value>
+  </data>
+  <data name="SubscribeLabelHasChildren" xml:space="preserve">
+    <value>برچسب اشتراک زیرمجموعه دارد و قابل حذف نیست</value>
+  </data>
+  <data name="MenuNotAllowedParentOfAnother" xml:space="preserve">
+    <value>مجاز نیست چون این منو والد منوی دیگری است</value>
+  </data>
+  <data name="TopicNotAllowedParentOfAnother" xml:space="preserve">
+    <value>مجاز نیست چون این موضوع والد موضوع دیگری است</value>
+  </data>
+  <data name="TopicNotAllowedRelatedArticles" xml:space="preserve">
+    <value>مجاز نیست چون این موضوع به مقالاتی مرتبط است</value>
+  </data>
+  <data name="LinkSectionNotAllowedParentOfLinks" xml:space="preserve">
+    <value>مجاز نیست چون این بخش والد برخی لینک‌هاست</value>
+  </data>
+  <data name="PermissionDeleteNotAllowedHasRoles" xml:space="preserve">
+    <value>مجاز نیست چون این مجوز به نقش‌هایی متصل است</value>
+  </data>
+  <data name="RoleDeleteNotAllowedHasPermissions" xml:space="preserve">
+    <value>مجاز نیست چون این نقش مجوز دارد</value>
+  </data>
+  <data name="RoleDeleteNotAllowedHasUsers" xml:space="preserve">
+    <value>مجاز نیست چون این نقش کاربر دارد</value>
+  </data>
+  <data name="CouponCodeRequiredWhenEnabled" xml:space="preserve">
+    <value>وقتی کد تخفیف الزامی است، کد باید وارد شود</value>
+  </data>
+  <data name="InventoryNotFoundForProductVariant" xml:space="preserve">
+    <value>موجودی برای گونه محصول {0} یافت نشد</value>
+  </data>
+  <data name="InvalidResetLinkOrEmail" xml:space="preserve">
+    <value>لینک بازیابی یا ایمیل نامعتبر است</value>
+  </data>
+  <data name="InvalidOrExpiredResetToken" xml:space="preserve">
+    <value>توکن بازیابی نامعتبر یا منقضی است</value>
+  </data>
+  <data name="PleaseWaitBeforeNewCode" xml:space="preserve">
+    <value>لطفاً قبل درخواست کد جدید صبر کنید</value>
+  </data>
+  <data name="SmsServiceNotEnabled" xml:space="preserve">
+    <value>سرویس پیامک فعال نیست</value>
+  </data>
+  <data name="VerificationCodeSms" xml:space="preserve">
+    <value>کد تأیید شما: {0}</value>
+  </data>
+  <data name="FailedToSendVerificationCode" xml:space="preserve">
+    <value>ارسال کد تأیید ناموفق بود</value>
+  </data>
+  <data name="VerificationCodeExpiredOrNotSent" xml:space="preserve">
+    <value>کد تأیید منقضی شده یا ارسال نشده است</value>
+  </data>
+  <data name="TooManyVerificationAttempts" xml:space="preserve">
+    <value>تلاش‌های ناموفق زیاد است. لطفاً کد جدید درخواست کنید.</value>
+  </data>
+  <data name="InvalidVerificationCode" xml:space="preserve">
+    <value>کد تأیید نامعتبر است</value>
+  </data>
+  <data name="RequireConfirmedEmailFailed" xml:space="preserve">
+    <value>عملیات تأیید ایمیل الزامی ناموفق بود</value>
+  </data>
+  <data name="ConfirmEmail" xml:space="preserve">
+    <value>تأیید ایمیل</value>
+  </data>
+  <data name="UsernameOrEmailAlreadyExists" xml:space="preserve">
+    <value>نام کاربری یا ایمیل از قبل وجود دارد؛ درخواست‌کننده: {0}</value>
+  </data>
+  <data name="PasswordChangeSucceeded" xml:space="preserve">
+    <value>رمز عبور با موفقیت تغییر کرد؛ درخواست‌کننده: {0}</value>
+  </data>
+  <data name="PasswordChangeFailed" xml:space="preserve">
+    <value>تغییر رمز عبور ناموفق بود؛ درخواست‌کننده: {0}</value>
+  </data>
+  <data name="CustomerEmailDefaultName" xml:space="preserve">
+    <value>دوست عزیز</value>
+  </data>
+  <data name="CustomerEmailGreeting" xml:space="preserve">
+    <value>سلام {0}،</value>
+  </data>
+  <data name="CustomerEmailWelcomeSubject" xml:space="preserve">
+    <value>به کلات‌شاپ خوش آمدید</value>
+  </data>
+  <data name="CustomerEmailWelcomeBody1" xml:space="preserve">
+    <value>ثبت‌نام شما با موفقیت انجام شد. از پیوستن شما به خانواده {0} خوشحالیم.</value>
+  </data>
+  <data name="CustomerEmailWelcomeBody2" xml:space="preserve">
+    <value>می‌توانید همین حالا محصولات را ببینید و خرید خود را شروع کنید.</value>
+  </data>
+  <data name="CustomerEmailWelcomeCta" xml:space="preserve">
+    <value>ورود به فروشگاه</value>
+  </data>
+  <data name="CustomerEmailOrderPaidSubject" xml:space="preserve">
+    <value>تأیید پرداخت سفارش #{0}</value>
+  </data>
+  <data name="CustomerEmailOrderPaidBody" xml:space="preserve">
+    <value>پرداخت سفارش &lt;strong&gt;#{0}&lt;/strong&gt; با موفقیت انجام شد. از خرید شما سپاسگزاریم.</value>
+  </data>
+  <data name="CustomerEmailOrderPaidAmountHeader" xml:space="preserve">
+    <value>مبلغ</value>
+  </data>
+  <data name="CustomerEmailOrderPaidAmountLabel" xml:space="preserve">
+    <value>مبلغ پرداخت‌شده:</value>
+  </data>
+  <data name="CustomerEmailOrderPaidCta" xml:space="preserve">
+    <value>مشاهده سفارش‌ها</value>
+  </data>
+  <data name="CustomerEmailOrderNoteSubject" xml:space="preserve">
+    <value>یادداشت جدید برای سفارش #{0}</value>
+  </data>
+  <data name="CustomerEmailOrderNoteBody" xml:space="preserve">
+    <value>یک یادداشت جدید برای سفارش &lt;strong&gt;#{0}&lt;/strong&gt; ثبت شد:</value>
+  </data>
+  <data name="CustomerEmailOrderNoteCta" xml:space="preserve">
+    <value>مشاهده سفارش</value>
+  </data>
+  <data name="CustomerSmsWelcome" xml:space="preserve">
+    <value>{0} عزیز، به {1} خوش آمدید! ثبت‌نام شما با موفقیت انجام شد.</value>
+  </data>
+  <data name="CustomerSmsOrderPaid" xml:space="preserve">
+    <value>{0} عزیز، پرداخت سفارش #{1} ({2}) با موفقیت انجام شد. سپاسگزاریم!</value>
+  </data>
+  <data name="CustomerSmsOrderNote" xml:space="preserve">
+    <value>{0} عزیز، یادداشت جدید برای سفارش #{1}: {2}</value>
+  </data>
+  <data name="CustomerEmailOrderShippedSubject" xml:space="preserve">
+    <value>سفارش #{0} ارسال شد</value>
+  </data>
+  <data name="CustomerEmailOrderShippedBody" xml:space="preserve">
+    <value>سفارش &lt;strong&gt;#{0}&lt;/strong&gt; شما ارسال شد.</value>
+  </data>
+  <data name="CustomerEmailOrderShippedTrackingLabel" xml:space="preserve">
+    <value>کد رهگیری:</value>
+  </data>
+  <data name="CustomerEmailOrderShippedCta" xml:space="preserve">
+    <value>مشاهده سفارش‌ها</value>
+  </data>
+  <data name="CustomerSmsOrderShipped" xml:space="preserve">
+    <value>{0} عزیز، سفارش #{1} ارسال شد. کد رهگیری: {2}</value>
+  </data>
+  <data name="CustomerEmailPasswordChangedSubject" xml:space="preserve">
+    <value>رمز عبور شما تغییر کرد</value>
+  </data>
+  <data name="CustomerEmailPasswordChangedBody" xml:space="preserve">
+    <value>رمز عبور حساب شما با موفقیت تغییر کرد. اگر این کار را شما انجام نداده‌اید، فوراً با پشتیبانی تماس بگیرید.</value>
+  </data>
+  <data name="CustomerSmsPasswordChanged" xml:space="preserve">
+    <value>{0} عزیز، رمز عبور کلات‌شاپ شما تغییر کرد.</value>
+  </data>
+  <data name="CustomerEmailAddressAddedSubject" xml:space="preserve">
+    <value>آدرس جدید ذخیره شد</value>
+  </data>
+  <data name="CustomerEmailAddressAddedBody" xml:space="preserve">
+    <value>یک آدرس جدید به حساب شما اضافه شد.</value>
+  </data>
+  <data name="CustomerSmsAddressAdded" xml:space="preserve">
+    <value>{0} عزیز، یک آدرس جدید به حساب شما اضافه شد.</value>
+  </data>
+  <data name="CustomerEmailAddressUpdatedSubject" xml:space="preserve">
+    <value>آدرس به‌روزرسانی شد</value>
+  </data>
+  <data name="CustomerEmailAddressUpdatedBody" xml:space="preserve">
+    <value>یکی از آدرس‌های شما به‌روزرسانی شد.</value>
+  </data>
+  <data name="CustomerSmsAddressUpdated" xml:space="preserve">
+    <value>{0} عزیز، یکی از آدرس‌های شما به‌روزرسانی شد.</value>
+  </data>
+  <data name="CustomerEmailReviewAddedSubject" xml:space="preserve">
+    <value>از نظر شما سپاسگزاریم</value>
+  </data>
+  <data name="CustomerEmailReviewAddedBody" xml:space="preserve">
+    <value>نظر شما برای {0} با موفقیت ثبت شد.</value>
+  </data>
+  <data name="CustomerSmsReviewAdded" xml:space="preserve">
+    <value>{0} عزیز، از ثبت نظر برای {1} سپاسگزاریم.</value>
+  </data>
+  <data name="CustomerEmailReviewRepliedSubject" xml:space="preserve">
+    <value>پاسخ به نظر شما</value>
+  </data>
+  <data name="CustomerEmailReviewRepliedBody" xml:space="preserve">
+    <value>به نظر شما درباره {0} پاسخ دادیم:</value>
+  </data>
+  <data name="CustomerSmsReviewReplied" xml:space="preserve">
+    <value>{0} عزیز، پاسخ به نظر شما درباره {1}: {2}</value>
+  </data>
+  <data name="NewsletterSubscribeEmailSubject" xml:space="preserve">
+    <value>عضویت شما در خبرنامه کلات‌شاپ ثبت شد</value>
+  </data>
+  <data name="NewsletterSubscribeEmailGreeting" xml:space="preserve">
+    <value>سلام،</value>
+  </data>
+  <data name="NewsletterSubscribeEmailBody1" xml:space="preserve">
+    <value>از عضویت شما در خبرنامه {0} سپاسگزاریم.</value>
+  </data>
+  <data name="NewsletterSubscribeEmailBody2" xml:space="preserve">
+    <value>از این پس از تخفیف‌ها، پیشنهادها و محصولات جدید باخبر خواهید شد.</value>
+  </data>
+  <data name="NewsletterSubscribeEmailCta" xml:space="preserve">
+    <value>ورود به فروشگاه</value>
+  </data>
+  <data name="AddressZipCode" xml:space="preserve">
+    <value>کد پستی</value>
+  </data>
+  <data name="AddressDeliverTo" xml:space="preserve">
+    <value>تحویل به</value>
+  </data>
+  <data name="AddressPhone" xml:space="preserve">
+    <value>شماره تلفن</value>
+  </data>
+  <data name="StoreCreditInsufficient" xml:space="preserve">
+    <value>موجودی اعتبار فروشگاه کافی نیست</value>
+  </data>
+  <data name="StoreCreditNotAllowedWithCod" xml:space="preserve">
+    <value>اعتبار فروشگاه با پرداخت در محل قابل استفاده نیست</value>
+  </data>
+  <data name="StoreCreditAmountInvalid" xml:space="preserve">
+    <value>مبلغ اعتبار فروشگاه نامعتبر است</value>
+  </data>
+  <data name="InvoiceGiftWrap" xml:space="preserve">
+    <value>بسته‌بندی هدیه</value>
+  </data>
+  <data name="InvoiceGiftWrapFree" xml:space="preserve">
+    <value>رایگان</value>
+  </data>
+  <data name="InvoiceStoreCredit" xml:space="preserve">
+    <value>اعتبار فروشگاه</value>
+  </data>
+  <data name="InvoiceGatewayPaid" xml:space="preserve">
+    <value>پرداخت آنلاین</value>
+  </data>
+  <data name="InvoicePaidFullyWithStoreCredit" xml:space="preserve">
+    <value>پرداخت کامل با اعتبار فروشگاه</value>
+  </data>
+  <data name="InvoicePaidPartlyWithStoreCredit" xml:space="preserve">
+    <value>پرداخت بخشی با اعتبار فروشگاه</value>
+  </data>
+  <data name="GiftCardCodeInvalid" xml:space="preserve">
+    <value>کد کارت هدیه نامعتبر است</value>
+  </data>
+  <data name="GiftCardNotFound" xml:space="preserve">
+    <value>کارت هدیه یافت نشد</value>
+  </data>
+  <data name="GiftCardDisabled" xml:space="preserve">
+    <value>این کارت هدیه غیرفعال است</value>
+  </data>
+  <data name="GiftCardAlreadyRedeemed" xml:space="preserve">
+    <value>این کارت هدیه قبلاً استفاده شده است</value>
+  </data>
+  <data name="GiftCardExpired" xml:space="preserve">
+    <value>این کارت هدیه منقضی شده است</value>
+  </data>
+  <data name="GiftCardRedeemed" xml:space="preserve">
+    <value>کارت هدیه با موفقیت ثبت شد</value>
+  </data>
+  <data name="GiftCardAmountOutOfRange" xml:space="preserve">
+    <value>مبلغ کارت هدیه خارج از محدوده مجاز است</value>
+  </data>
+  <data name="GiftCardPurchaseNotFound" xml:space="preserve">
+    <value>خرید کارت هدیه یافت نشد</value>
+  </data>
+  <data name="GiftCardDisableNotAllowed" xml:space="preserve">
+    <value>فقط کارت‌های هدیه فعال قابل غیرفعال‌سازی هستند</value>
+  </data>
+  <data name="GiftCardDisabledByAdmin" xml:space="preserve">
+    <value>کارت هدیه با موفقیت غیرفعال شد</value>
+  </data>
+  <data name="GiftCardEnableNotAllowed" xml:space="preserve">
+    <value>فقط کارت‌های هدیه غیرفعال قابل فعال‌سازی هستند</value>
+  </data>
+  <data name="GiftCardEnabledByAdmin" xml:space="preserve">
+    <value>کارت هدیه با موفقیت فعال شد</value>
+  </data>
+  <data name="CreditTopUpNotFound" xml:space="preserve">
+    <value>شارژ اعتبار یافت نشد</value>
+  </data>
+  <data name="CreditWithdrawalNotFound" xml:space="preserve">
+    <value>درخواست برداشت یافت نشد</value>
+  </data>
+  <data name="CreditWithdrawalAmountInvalid" xml:space="preserve">
+    <value>مبلغ برداشت خارج از محدوده مجاز است</value>
+  </data>
+  <data name="CreditWithdrawalDetailsRequired" xml:space="preserve">
+    <value>نام صاحب حساب و شماره شبا/کارت الزامی است</value>
+  </data>
+  <data name="CreditWithdrawalNotPending" xml:space="preserve">
+    <value>فقط درخواست‌های در انتظار قابل پردازش هستند</value>
+  </data>
+  <data name="OrderReturnNotFound" xml:space="preserve">
+    <value>درخواست مرجوعی یافت نشد</value>
+  </data>
+  <data name="OrderReturnItemsRequired" xml:space="preserve">
+    <value>حداقل یک کالا برای مرجوعی انتخاب کنید</value>
+  </data>
+  <data name="OrderReturnReasonRequired" xml:space="preserve">
+    <value>دلیل مرجوعی الزامی است</value>
+  </data>
+  <data name="OrderReturnNotEligible" xml:space="preserve">
+    <value>این سفارش قابل مرجوعی نیست</value>
+  </data>
+  <data name="OrderReturnItemInvalid" xml:space="preserve">
+    <value>آیتم سفارش در درخواست مرجوعی نامعتبر است</value>
+  </data>
+  <data name="OrderReturnQtyExceeded" xml:space="preserve">
+    <value>تعداد مرجوعی از مقدار باقی‌مانده بیشتر است</value>
+  </data>
+  <data name="OrderReturnPendingExists" xml:space="preserve">
+    <value>یک درخواست مرجوعی در انتظار برای این سفارش وجود دارد</value>
+  </data>
+  <data name="OrderReturnNothingToRefund" xml:space="preserve">
+    <value>مبلغی برای بازپرداخت باقی نمانده است</value>
+  </data>
+  <data name="OrderReturnNotPending" xml:space="preserve">
+    <value>فقط درخواست‌های در انتظار قابل پردازش هستند</value>
+  </data>
+  <data name="OrderReturnAmountTooHigh" xml:space="preserve">
+    <value>مبلغ تأیید نمی‌تواند از مبلغ درخواستی بیشتر باشد</value>
+  </data>
+  <data name="CreditTopUpAmountOutOfRange" xml:space="preserve">
+    <value>مبلغ شارژ خارج از محدوده مجاز است</value>
+  </data>
+  <data name="CustomerEmailGiftCardPurchasedSubject" xml:space="preserve">
+    <value>کارت هدیه شما آماده است</value>
+  </data>
+  <data name="CustomerEmailGiftCardPurchasedBody" xml:space="preserve">
+    <value>پرداخت کارت هدیه ({0}) با موفقیت انجام شد. کد کارت در ادامه آمده است.</value>
+  </data>
+  <data name="CustomerEmailGiftCardPurchasedCta" xml:space="preserve">
+    <value>مشاهده کارت‌های هدیه</value>
+  </data>
+  <data name="CustomerEmailGiftCardCodeLabel" xml:space="preserve">
+    <value>کد کارت هدیه:</value>
+  </data>
+  <data name="CustomerEmailGiftCardReceivedSubject" xml:space="preserve">
+    <value>یک کارت هدیه دریافت کردید</value>
+  </data>
+  <data name="CustomerEmailGiftCardReceivedBody" xml:space="preserve">
+    <value>{0} یک کارت هدیه به مبلغ {1} برای شما ارسال کرده است. آن را در کیف پول ثبت کنید.</value>
+  </data>
+  <data name="CustomerEmailGiftCardReceivedCta" xml:space="preserve">
+    <value>ثبت کارت هدیه</value>
+  </data>
+  <data name="CustomerEmailGiftCardRedeemedSubject" xml:space="preserve">
+    <value>کارت هدیه شما استفاده شد</value>
+  </data>
+  <data name="CustomerEmailGiftCardRedeemedBody" xml:space="preserve">
+    <value>{0} کارت هدیه شما به مبلغ {1} را استفاده کرد.</value>
+  </data>
+  <data name="CustomerEmailCreditTopUpPaidSubject" xml:space="preserve">
+    <value>شارژ کیف پول تأیید شد</value>
+  </data>
+  <data name="CustomerEmailCreditTopUpPaidBody" xml:space="preserve">
+    <value>کیف پول شما به مبلغ {0} شارژ شد و اعتبار قابل استفاده است.</value>
+  </data>
+  <data name="CustomerEmailCreditTopUpPaidCta" xml:space="preserve">
+    <value>مشاهده کیف پول</value>
+  </data>
+  <data name="CustomerSmsGiftCardPurchased" xml:space="preserve">
+    <value>{0} عزیز، پرداخت کارت هدیه ({1}) موفق بود. کد را در حساب خود ببینید.</value>
+  </data>
+  <data name="CustomerSmsGiftCardReceived" xml:space="preserve">
+    <value>{0} عزیز، یک کارت هدیه به مبلغ {1} دریافت کردید. آن را در سایت ثبت کنید.</value>
+  </data>
+  <data name="CustomerSmsGiftCardRedeemed" xml:space="preserve">
+    <value>{0} عزیز، کارت هدیه شما ({2}) توسط {1} استفاده شد.</value>
+  </data>
+  <data name="CustomerSmsCreditTopUpPaid" xml:space="preserve">
+    <value>{0} عزیز، شارژ کیف پول به مبلغ {1} با موفقیت انجام شد.</value>
+  </data>
+  <data name="CustomerEmailOrderReturnRequestedSubject" xml:space="preserve">
+    <value>درخواست مرجوعی سفارش #{0}</value>
+  </data>
+  <data name="CustomerEmailOrderReturnRequestedBody" xml:space="preserve">
+    <value>درخواست مرجوعی شما برای سفارش #{0} به مبلغ {1} ثبت شد و به‌زودی بررسی می‌شود.</value>
+  </data>
+  <data name="CustomerEmailOrderReturnApprovedSubject" xml:space="preserve">
+    <value>تأیید مرجوعی سفارش #{0}</value>
+  </data>
+  <data name="CustomerEmailOrderReturnApprovedBody" xml:space="preserve">
+    <value>مرجوعی سفارش #{0} تأیید شد و مبلغ {1} به اعتبار کیف پول شما اضافه گردید.</value>
+  </data>
+  <data name="CustomerEmailOrderReturnRejectedSubject" xml:space="preserve">
+    <value>نتیجه مرجوعی سفارش #{0}</value>
+  </data>
+  <data name="CustomerEmailOrderReturnRejectedBody" xml:space="preserve">
+    <value>درخواست مرجوعی سفارش #{0} تأیید نشد.</value>
+  </data>
+  <data name="CustomerEmailOrderReturnCta" xml:space="preserve">
+    <value>مشاهده سفارش‌ها</value>
+  </data>
+  <data name="CustomerSmsOrderReturnRequested" xml:space="preserve">
+    <value>{0} عزیز، درخواست مرجوعی سفارش #{1} به مبلغ {2} ثبت شد.</value>
+  </data>
+  <data name="CustomerSmsOrderReturnApproved" xml:space="preserve">
+    <value>{0} عزیز، مرجوعی سفارش #{1} تأیید شد و {2} به کیف پول اضافه شد.</value>
+  </data>
+  <data name="CustomerSmsOrderReturnRejected" xml:space="preserve">
+    <value>{0} عزیز، درخواست مرجوعی سفارش #{1} تأیید نشد.</value>
+  </data>
+  <data name="CustomerEmailAbandonedCartSubject" xml:space="preserve">
+    <value>محصولاتی در سبد خرید شما مانده است</value>
+  </data>
+  <data name="CustomerEmailAbandonedCartBody" xml:space="preserve">
+    <value>هنوز {0} محصول در سبد خرید شما منتظر است. هر زمان آماده بودید سفارشتان را تکمیل کنید.</value>
+  </data>
+  <data name="CustomerEmailAbandonedCartCta" xml:space="preserve">
+    <value>ادامه تسویه حساب</value>
+  </data>
+  <data name="CustomerSmsAbandonedCart" xml:space="preserve">
+    <value>{0} عزیز، {1} محصول در سبد خرید کلات‌شاپ مانده است. برای تکمیل سفارش ادامه دهید.</value>
+  </data>
+  <data name="EmailFooterRights" xml:space="preserve">
+    <value>تمامی حقوق محفوظ است.</value>
+  </data>
+  <data name="AdminEmailNewCustomerSubject" xml:space="preserve">
+    <value>مشتری جدید ثبت‌نام کرد</value>
+  </data>
+  <data name="AdminEmailNewCustomerGoogleSubject" xml:space="preserve">
+    <value>مشتری جدید با گوگل ثبت‌نام کرد</value>
+  </data>
+  <data name="AdminEmailPaidOrderSubject" xml:space="preserve">
+    <value>سفارش پرداخت‌شده جدید #{0}</value>
+  </data>
+  <data name="AdminEmailGiftCardPurchasedSubject" xml:space="preserve">
+    <value>کارت هدیه خریداری شد #{0}</value>
+  </data>
+  <data name="AdminEmailCreditTopUpSubject" xml:space="preserve">
+    <value>شارژ کیف پول #{0}</value>
+  </data>
+  <data name="AdminEmailOrderReturnRequestedSubject" xml:space="preserve">
+    <value>درخواست مرجوعی سفارش #{0}</value>
+  </data>
+  <data name="AdminEmailNewContactMessage" xml:space="preserve">
+    <value>پیام تماس جدید</value>
+  </data>
+  <data name="AdminEmailNewSupportMessage" xml:space="preserve">
+    <value>پیام پشتیبانی جدید</value>
+  </data>
+  <data name="AdminEmailNewConversationReply" xml:space="preserve">
+    <value>پاسخ جدید در گفتگو</value>
+  </data>
+  <data name="AdminEmailNewMessageWithSubject" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="AdminEmailNewEmailSubject" xml:space="preserve">
+    <value>ایمیل جدید: {0}</value>
+  </data>
+  <data name="AdminEmailNewEmailsSubject" xml:space="preserve">
+    <value>{0} ایمیل جدید دریافت شد</value>
+  </data>
+  <data name="AdminLabelName" xml:space="preserve">
+    <value>نام</value>
+  </data>
+  <data name="AdminLabelEmail" xml:space="preserve">
+    <value>ایمیل</value>
+  </data>
+  <data name="AdminLabelPhone" xml:space="preserve">
+    <value>تلفن</value>
+  </data>
+  <data name="AdminLabelUserId" xml:space="preserve">
+    <value>شناسه کاربر</value>
+  </data>
+  <data name="AdminLabelOrderId" xml:space="preserve">
+    <value>شناسه سفارش</value>
+  </data>
+  <data name="AdminLabelCustomer" xml:space="preserve">
+    <value>مشتری</value>
+  </data>
+  <data name="AdminLabelFinalPrice" xml:space="preserve">
+    <value>مبلغ نهایی</value>
+  </data>
+  <data name="AdminLabelStoreCredit" xml:space="preserve">
+    <value>اعتبار فروشگاه</value>
+  </data>
+  <data name="AdminLabelPayment" xml:space="preserve">
+    <value>پرداخت</value>
+  </data>
+  <data name="AdminLabelPaymentStoreCredit" xml:space="preserve">
+    <value>اعتبار فروشگاه / بدون درگاه</value>
+  </data>
+  <data name="AdminLabelPaymentId" xml:space="preserve">
+    <value>شناسه پرداخت</value>
+  </data>
+  <data name="AdminLabelGiftCardId" xml:space="preserve">
+    <value>شناسه کارت هدیه</value>
+  </data>
+  <data name="AdminLabelPurchaseId" xml:space="preserve">
+    <value>شناسه خرید</value>
+  </data>
+  <data name="AdminLabelBuyer" xml:space="preserve">
+    <value>خریدار</value>
+  </data>
+  <data name="AdminLabelAmount" xml:space="preserve">
+    <value>مبلغ</value>
+  </data>
+  <data name="AdminLabelRecipientEmail" xml:space="preserve">
+    <value>ایمیل گیرنده</value>
+  </data>
+  <data name="AdminLabelPaymentRef" xml:space="preserve">
+    <value>مرجع پرداخت</value>
+  </data>
+  <data name="AdminLabelTopUpId" xml:space="preserve">
+    <value>شناسه شارژ</value>
+  </data>
+  <data name="AdminLabelAvailableBalance" xml:space="preserve">
+    <value>موجودی قابل استفاده</value>
+  </data>
+  <data name="AdminLabelReturnId" xml:space="preserve">
+    <value>شناسه مرجوعی</value>
+  </data>
+  <data name="AdminLabelReason" xml:space="preserve">
+    <value>دلیل</value>
+  </data>
+  <data name="AdminLabelFrom" xml:space="preserve">
+    <value>از</value>
+  </data>
+  <data name="AdminLabelType" xml:space="preserve">
+    <value>نوع</value>
+  </data>
+  <data name="AdminLabelSubject" xml:space="preserve">
+    <value>موضوع</value>
+  </data>
+  <data name="AdminLabelPreview" xml:space="preserve">
+    <value>پیش‌نمایش</value>
+  </data>
+  <data name="AdminLabelCount" xml:space="preserve">
+    <value>تعداد</value>
+  </data>
+  <data name="AdminLabelEmailItem" xml:space="preserve">
+    <value>ایمیل {0}</value>
+  </data>
+  <data name="AdminLabelEmailFromLine" xml:space="preserve">
+    <value>{0} — از {1}</value>
+  </data>
+  <data name="AdminMessageTypeContact" xml:space="preserve">
+    <value>تماس</value>
+  </data>
+  <data name="AdminMessageTypeRequest" xml:space="preserve">
+    <value>درخواست</value>
+  </data>
+  <data name="AdminMessageTypePrivate" xml:space="preserve">
+    <value>خصوصی</value>
+  </data>
+</root>

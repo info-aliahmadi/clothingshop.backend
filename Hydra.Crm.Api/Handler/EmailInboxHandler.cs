@@ -1,0 +1,213 @@
+﻿
+using Hydra.Crm.Core.Interfaces;
+using Hydra.Kernel;
+using Hydra.Kernel.GeneralModels;
+using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+
+namespace Hydra.Crm.Api.Handler
+{
+    public static class EmailInboxHandler
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="dataGrid"></param>
+        /// <returns></returns>
+        public static async Task<IResult> LoadEmailInbox(IEmailInboxService _emailInboxService, ClaimsPrincipal userClaim)
+        {
+
+            var userId = userClaim.GetUserId();
+
+            var result = await _emailInboxService.LoadEmailInbox(userId);
+
+            return Results.Ok(result);
+
+
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetAllEmailInbox(IEmailInboxService _emailInboxService, GridDataBound dataGrid)
+        {
+            var result = await _emailInboxService.GetAllEmailInbox(dataGrid);
+
+            return Results.Ok(result);
+
+
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetEmailInbox(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, GridDataBound dataGrid)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.GetInbox(dataGrid, currentEmail);
+
+            return Results.Ok(result);
+
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetDeletedInbox(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, GridDataBound dataGrid)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.GetDeletedInbox(dataGrid, currentEmail);
+
+            return Results.Ok(result);
+
+        }
+
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetEmailInboxById(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, int emailInboxId)
+        {
+            var result = await _emailInboxService.GetById(emailInboxId);
+
+
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetEmailInboxByIdForReceiver(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, int emailInboxId)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.GetByIdForReceiver(emailInboxId, currentEmail);
+
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> DeleteEmailInbox(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, int emailInboxId)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.Delete(emailInboxId, currentEmail);
+
+            return Results.Ok(result);
+
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> RestoreEmailInbox(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, int emailInboxId)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.Restore(emailInboxId, currentEmail);
+
+            return Results.Ok(result);
+
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> PinEmailInbox(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, int emailInboxId)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.Pin(emailInboxId, currentEmail);
+
+            return Results.Ok(result);
+
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> ReadEmailInbox(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, int emailInboxId)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.Read(emailInboxId, currentEmail);
+
+            return Results.Ok(result);
+
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_emailInboxService"></param>
+        /// <param name="emailInboxModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> RemoveEmailInbox(
+            ClaimsPrincipal userClaim,
+             IEmailInboxService _emailInboxService, int emailInboxId)
+        {
+            var currentEmail = userClaim.GetEmail();
+
+            var result = await _emailInboxService.Remove(emailInboxId, currentEmail);
+
+            return Results.Ok(result);
+
+        }
+
+        /// <summary>
+        /// Unread email count for the current user's address.
+        /// </summary>
+        public static async Task<IResult> GetUnreadEmailCount(
+            ClaimsPrincipal userClaim,
+            IEmailInboxService _emailInboxService)
+        {
+            var currentEmail = userClaim.GetEmail();
+            var result = await _emailInboxService.GetUnreadCount(currentEmail);
+            return Results.Ok(result);
+        }
+    }
+}

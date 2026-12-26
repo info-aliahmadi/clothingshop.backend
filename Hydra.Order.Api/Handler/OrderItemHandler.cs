@@ -1,0 +1,74 @@
+﻿using System.Security.Claims;
+using Hydra.Order.Core.Interfaces;
+using Hydra.Order.Core.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hydra.Order.Api.Handler
+{
+    public static class OrderItemHandler
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="orderItemService"></param>
+        /// <param name="orderId"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetList(IOrderItemService orderItemService, [FromQuery] int orderId)
+        {
+            var result = await orderItemService.GetListByOrderId(orderId);
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="orderItemService"></param>
+        /// <param name="orderItemId"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetOrderItemById(IOrderItemService orderItemService, int orderItemId)
+        {
+            var result = await orderItemService.GetById(orderItemId);
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="userClaim"></param>
+        /// <param name="orderItemService"></param>
+        /// <param name="orderItemModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> AddOrderItem(ClaimsPrincipal userClaim, IOrderItemService orderItemService, [FromBody] OrderItemModel orderItemModel)
+        {
+            var result = await orderItemService.Add(orderItemModel);
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="userClaim"></param>
+        /// <param name="orderItemService"></param>
+        /// <param name="orderItemModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> UpdateOrderItem(ClaimsPrincipal userClaim, IOrderItemService orderItemService, [FromBody] OrderItemModel orderItemModel)
+        {
+            var result = await orderItemService.Update(orderItemModel);
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="orderItemService"></param>
+        /// <param name="orderItemId"></param>
+        /// <returns></returns>
+        public static async Task<IResult> DeleteOrderItem(IOrderItemService orderItemService, int orderItemId)
+        {
+            var result = await orderItemService.Delete(orderItemId);
+            return Results.Ok(result);
+        }
+
+    }
+}

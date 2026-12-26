@@ -1,0 +1,60 @@
+﻿
+using Hydra.Auth.Domain;
+using Hydra.Kernel.Data;
+
+namespace Hydra.Cms.Core.Domain
+{
+    public class Message : BaseEntity<int>
+    {
+        /// <summary>
+        /// 
+        /// </summary>
+        public string Name { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public string Email { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public string Subject { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public string Body { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public DateTime RegisterDate { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public User? FromUser { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public int? FromUserId { get; set; }
+        /// <summary>
+        /// 
+        /// </summary>
+        public User ToUser { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public int ToUserId { get; set; }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        public bool IsRead { get; set; }
+
+    }
+
+}

@@ -1,0 +1,128 @@
+﻿using Hydra.Cms.Core.Interfaces;
+using Hydra.Cms.Core.Models;
+using Hydra.Kernel;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace Hydra.Cms.Api.Handler
+{
+    public static class MenuHandler
+    {
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_menuService"></param>
+        /// <param name="menuId"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetMenu(IMenuService _menuService)
+        {
+            var result = await _menuService.GetMenu();
+
+            return Results.Ok(result);
+
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_menuService"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetMenusHierarchy(IMenuService _menuService)
+        {
+            var result = await _menuService.GetHierarchy();
+
+            return Results.Ok(result);
+
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_menuService"></param>
+        /// <param name="menuModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> GetMenuById(
+            IMenuService _menuService,
+            int menuId
+            )
+        {
+            var result = await _menuService.GetById(menuId);
+
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_menuService"></param>
+        /// <param name="menuModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> AddMenu(ClaimsPrincipal userClaim,
+            IMenuService _menuService,
+            [FromBody] MenuModel menuModel
+            )
+        {
+            var userId = userClaim.GetUserId();
+            menuModel.UserId = userId;
+            var result = await _menuService.Add(menuModel);
+
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_menuService"></param>
+        /// <param name="menuModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> UpdateOrders(ClaimsPrincipal userClaim,
+            IMenuService _menuService,
+            [FromBody] List<MenuModel> menuModelList
+            )
+        {
+            var userId = userClaim.GetUserId();
+            foreach (var menuModel in menuModelList.Where(x => x.isEdited))
+            {
+                menuModel.UserId = userId;
+            }
+
+            var result = await _menuService.UpdateOrder(menuModelList);
+
+            return Results.Ok(result);
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_menuService"></param>
+        /// <param name="menuModel"></param>
+        /// <returns></returns>
+        public static async Task<IResult> UpdateMenu(ClaimsPrincipal userClaim,
+            IMenuService _menuService,
+            [FromBody] MenuModel menuModel
+            )
+        {
+            var userId = userClaim.GetUserId();
+            menuModel.UserId = userId;
+            var result = await _menuService.Update(menuModel);
+
+            return Results.Ok(result);
+        }
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="_menuService"></param>
+        /// <param name="menuId"></param>
+        /// <returns></returns>
+        public static async Task<IResult> DeleteMenu(IMenuService _menuService, int menuId)
+        {
+            var result = await _menuService.Delete(menuId);
+
+            return Results.Ok(result);
+
+        }
+
+    }
+}

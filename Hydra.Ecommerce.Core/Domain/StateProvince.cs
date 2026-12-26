@@ -1,0 +1,21 @@
+﻿using Hydra.Kernel.Data;
+
+namespace Hydra.Ecommerce.Core.Domain;
+
+public class StateProvince : BaseEntity<int>
+{
+    public string Name { get; set; }
+
+    public string Abbreviation { get; set; }
+
+    public int CountryId { get; set; }
+
+    public bool Published { get; set; }
+
+    public int DisplayOrder { get; set; }
+
+    public virtual ICollection<Address> Addresses { get; set; } = new List<Address>();
+
+    public virtual Country Country { get; set; }
+
+}

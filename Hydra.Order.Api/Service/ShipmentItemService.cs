@@ -1,0 +1,182 @@
+﻿using Hydra.Kernel.GeneralModels;
+using Hydra.Kernel.Interface;
+using Hydra.Ecommerce.Core.Domain;
+using Hydra.Order.Core.Interfaces;
+using Hydra.Order.Core.Models;
+using Microsoft.EntityFrameworkCore;
+using Hydra.Kernel.Extension;
+
+using Microsoft.Extensions.Localization;
+using Hydra.Kernel.Resources;
+namespace Hydra.Order.Api.Services
+{
+    public class ShipmentItemService : IShipmentItemService
+    {
+        private readonly IQueryRepository _queryRepository;
+        private readonly ICommandRepository _commandRepository;
+        private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
+        public ShipmentItemService(IQueryRepository queryRepository, ICommandRepository commandRepository, IStringLocalizer<SharedResource> sharedlocalizer)
+        {
+            _sharedlocalizer = sharedlocalizer;
+            _queryRepository = queryRepository;
+            _commandRepository = commandRepository;
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="dataGrid"></param>
+        /// <returns></returns>
+        public async Task<Result<PaginatedList<ShipmentItemModel>>> GetList(GridDataBound dataGrid)
+        {
+            var result = new Result<PaginatedList<ShipmentItemModel>>();
+
+            var list = await (from shipmentItem in _queryRepository.Table<ShipmentItem>()
+                              select new ShipmentItemModel()
+                              {
+                                  Id = shipmentItem.Id,
+                                  ShipmentId = shipmentItem.ShipmentId,
+                                  OrderItemId = shipmentItem.OrderItemId,
+                                  Quantity = shipmentItem.Quantity,
+
+                              }).OrderByDescending(x => x.Id).ToPaginatedListAsync(dataGrid);
+
+            result.Data = list;
+
+            return result;
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        public async Task<Result<ShipmentItemModel>> GetById(int id)
+        {
+            var result = new Result<ShipmentItemModel>();
+            var shipmentItem = await _queryRepository.Table<ShipmentItem>().FirstOrDefaultAsync(x => x.Id == id);
+
+            var shipmentItemModel = new ShipmentItemModel()
+            {
+                Id = shipmentItem.Id,
+                ShipmentId = shipmentItem.ShipmentId,
+                OrderItemId = shipmentItem.OrderItemId,
+                Quantity = shipmentItem.Quantity,
+
+            };
+            result.Data = shipmentItemModel;
+
+            return result;
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="shipmentItemModel"></param>
+        /// <returns></returns>
+        public async Task<Result<ShipmentItemModel>> Add(ShipmentItemModel shipmentItemModel)
+        {
+            var result = new Result<ShipmentItemModel>();
+            try
+            {
+                bool isExist = await _queryRepository.Table<ShipmentItem>().AnyAsync(x => x.Id == shipmentItemModel.Id);
+                if (isExist)
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["IdAlreadyExists"];
+                    result.Errors.Add(new Error(nameof(shipmentItemModel.Id), _sharedlocalizer["IdAlreadyExists"]));
+                    return result;
+                }
+                var shipmentItem = new ShipmentItem()
+                {
+                    ShipmentId = shipmentItemModel.ShipmentId,
+                    OrderItemId = shipmentItemModel.OrderItemId,
+                    Quantity = shipmentItemModel.Quantity,
+
+                };
+
+                await _commandRepository.InsertAsync(shipmentItem);
+                await _commandRepository.SaveChangesAsync();
+
+                shipmentItemModel.Id = shipmentItem.Id;
+
+                result.Data = shipmentItemModel;
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Message = e.Message;
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                return result;
+            }
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="shipmentItemModel"></param>
+        /// <returns></returns>
+        public async Task<Result<ShipmentItemModel>> Update(ShipmentItemModel shipmentItemModel)
+        {
+            var result = new Result<ShipmentItemModel>();
+            try
+            {
+                var shipmentItem = await _queryRepository.Table<ShipmentItem>().FirstAsync(x => x.Id == shipmentItemModel.Id);
+                if (shipmentItem is null)
+                {
+                    result.Status = ResultStatusEnum.NotFound;
+                    result.Message = _sharedlocalizer["ShipmentItemNotFound"];
+                    return result;
+                }
+                bool isExist = await _queryRepository.Table<ShipmentItem>().AnyAsync(x => x.Id != shipmentItemModel.Id);
+                if (isExist)
+                {
+                    result.Status = ResultStatusEnum.ItsDuplicate;
+                    result.Message = _sharedlocalizer["IdAlreadyExists"];
+                    result.Errors.Add(new Error(nameof(shipmentItemModel.Id), _sharedlocalizer["IdAlreadyExists"]));
+                    return result;
+                }
+                shipmentItem.ShipmentId = shipmentItemModel.ShipmentId;
+                shipmentItem.OrderItemId = shipmentItemModel.OrderItemId;
+                shipmentItem.Quantity = shipmentItemModel.Quantity;
+
+                _commandRepository.Update(shipmentItem);
+                await _commandRepository.SaveChangesAsync();
+
+                result.Data = shipmentItemModel;
+
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Message = e.Message;
+                result.Status = ResultStatusEnum.ExceptionThrowed;
+                return result;
+            }
+        }
+
+        /// <summary>
+        ///
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        public async Task<Result> Delete(int id)
+        {
+            var result = new Result();
+            var shipmentItem = await _queryRepository.Table<ShipmentItem>().FirstOrDefaultAsync(x => x.Id == id);
+            if (shipmentItem is null)
+            {
+                result.Status = ResultStatusEnum.NotFound;
+                result.Message = _sharedlocalizer["ShipmentItemNotFound"];
+                return result;
+            }
+
+            _commandRepository.Delete(shipmentItem);
+            await _commandRepository.SaveChangesAsync();
+
+            return result;
+        }
+
+    }
+}
