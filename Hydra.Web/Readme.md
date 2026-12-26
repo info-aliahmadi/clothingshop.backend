@@ -8,7 +8,7 @@ http://localhost:5601
 Test the redis container :
 
 
-Add-Migration UpdateSearchTermDomain -Context ApplicationDbContext -StartupProject Hydra.Web
+Add-Migration init_1 -Context ApplicationDbContext -StartupProject Hydra.Web
 
 Update-Database -Context ApplicationDbContext -verbose -StartupProject Hydra.Web
 
