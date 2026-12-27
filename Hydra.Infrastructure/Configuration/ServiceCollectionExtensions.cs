@@ -7,7 +7,7 @@ using Hydra.Infrastructure.Logs;
 using Hydra.Infrastructure.localization;
 using Hydra.Infrastructure.ServiceRegistrar;
 using Hydra.Infrastructure.ModuleExtension;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Hydra.Infrastructure.Notification;
@@ -109,20 +109,10 @@ namespace Hydra.Infrastructure.Configuration
                     In = ParameterLocation.Header,
                     Description = "JWT Authorization header using the Bearer scheme. \r\n\r\n Enter 'Bearer' [space] and then your token in the text input below.\r\n\r\nExample: \"Bearer jiuejbhfkuhredjkhbvfd\"",
                 });
-                option.AddSecurityRequirement(new OpenApiSecurityRequirement
-                 {
-                    {
-                        new OpenApiSecurityScheme
-                        {
-                           Reference = new OpenApiReference
-                           {
-                              Type = ReferenceType.SecurityScheme,
-                              Id = "Bearer"
-                           }
-                        },
-                        new string[] {}
-                     }
-                 });
+                option.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
             });
         }
 

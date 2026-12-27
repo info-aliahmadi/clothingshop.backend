@@ -1,6 +1,6 @@
 # Hydra backend tests
 
-Run from the backend repository root with the .NET 9 SDK. Only integration tests require local PostgreSQL server tools.
+Run from the backend repository root with the .NET 10 SDK. Only integration tests require local PostgreSQL server tools.
 
 ```powershell
 dotnet test Hydra.slnx
