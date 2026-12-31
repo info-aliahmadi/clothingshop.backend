@@ -1,5 +1,4 @@
 using Hydra.Ecommerce.Core.Enums;
-using Microsoft.OpenApi.Extensions;
 
 namespace Hydra.Order.Core.Models
 {
@@ -68,6 +67,6 @@ namespace Hydra.Order.Core.Models
         /// 
         /// </summary>
         /// <returns></returns>
-        public string StatusTitle => Status.HasValue && Status != 0 ? ((PaymentStatus)Status).GetDisplayName() : string.Empty;
+        public string StatusTitle => Status.HasValue && Status != 0 ? ((PaymentStatus)Status).ToString() : string.Empty;
     }
 }

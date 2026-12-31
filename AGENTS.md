@@ -67,7 +67,7 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Po
 
 ## Gotchas
 
-- **Dockerfile is stale**: References .NET 7, `Hydra.sln` (not `.slnx`), and non-existent `Hydra.Migrations` project. Do not use as-is.
+- **Docker**: Build either Dockerfile from the backend root using the .NET 10 SDK and Hydra.slnx.
 - **ShoppingCart module not wired**: `Hydra.ShoppingCart.Api` exists on disk but has no `<ProjectReference>` in `Hydra.Web.csproj`. It won't load at runtime.
 - **Tests**: Run `dotnet test Hydra.slnx`. See `tests/README.md` for project responsibilities and coverage commands.
 - **Permission constants** live in `Hydra.Ecommerce.Core/Constants/SalePermissionTypes.cs` and module-specific `Seed/*PermissionConfiguration.cs` files.
