@@ -10,26 +10,26 @@ namespace Hydra.Order.Core.Interfaces
         // User-facing methods
 
         /// <summary>
-        /// Creates a ZarinPal authority and a <c>Sale.Payment</c> row for the given purpose.
-        /// Domain services (Order / Credit / Gift) call this — they never talk to ZarinPal directly.
+        /// Creates a gateway authorization and a <c>Sale.Payment</c> row for the given purpose.
+        /// Domain services (Order / Credit / Gift) call this — they never talk to a gateway directly.
         /// </summary>
         Task<Result<PreparePaymentModel>> PreparePaymentAsync(
             int userId,
             decimal amount,
             string? userMobile,
             string? userEmail,
-            PaymentMethod paymentMethod,
+            PaymentProvider? provider,
             PaymentPurpose purpose,
             int? orderId = null,
             int? creditTopUpId = null,
             int? giftCardPurchaseId = null);
 
         /// <summary>
-        /// Verifies a gateway Payment by authority. <paramref name="expectedPurpose"/> must match the row.
+        /// Matches the stored payment purpose and gateway. Order callbacks pass the authenticated buyer ID.
         /// </summary>
         Task<Result<VerifyPaymentResultModel>> VerifyPayment(
             ConfirmOrderRequest confirmOrderRequest,
-            PaymentPurpose expectedPurpose = PaymentPurpose.Order);
+            PaymentPurpose expectedPurpose = PaymentPurpose.Order, int? userId = null);
 
         /// <summary>
         /// 

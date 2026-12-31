@@ -292,7 +292,7 @@ namespace Hydra.Order.Api.Service.Invoice
 
     public sealed class OrderInvoicePdfLabels
     {
-        public string BrandName { get; init; } = DefaultSetting.SHOP_NAME_EN;
+        public string BrandName { get; init; } = string.Empty;
         public string Title { get; init; } = "Invoice";
         public string OrderNumber { get; init; } = "Order #";
         public string Date { get; init; } = "Date";
@@ -315,7 +315,7 @@ namespace Hydra.Order.Api.Service.Invoice
         public string GatewayPaid { get; init; } = "Paid online";
         public string PaidFullyWithStoreCredit { get; init; } = "Paid fully with store credit";
         public string PaidPartlyWithStoreCredit { get; init; } = "Partially paid with store credit";
-        public string ThankYou { get; init; } = $"Thank you for shopping at {DefaultSetting.SHOP_NAME_EN}";
+        public string ThankYou { get; init; } = string.Empty;
         public string Page { get; init; } = "Page";
         public string OrderStatus { get; init; } = string.Empty;
         public string PaymentStatus { get; init; } = string.Empty;

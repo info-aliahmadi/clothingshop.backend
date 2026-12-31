@@ -28,14 +28,14 @@ namespace Hydra.Infrastructure.Notification.Email.Service
             !string.IsNullOrEmpty(html) &&
             html.Contains(MarkerAttribute, StringComparison.OrdinalIgnoreCase);
 
-        public static string Wrap(string? bodyHtml, string? subject, string frontBaseUrl, string? footerRights = null)
+        public static string Wrap(Hydra.Kernel.Setting.Models.ShopOptions shop, string? bodyHtml, string? subject, string frontBaseUrl, string? footerRights = null)
         {
-            var baseUrl = (frontBaseUrl ?? $"https://{DefaultSetting.SHOP_DOMAIN}").TrimEnd('/');
+            var baseUrl = (frontBaseUrl ?? $"https://{shop.Domain}").TrimEnd('/');
             var logoUrl = $"{baseUrl}/images/clothshop.png";
-            var brand = WebUtility.HtmlEncode(DefaultSetting.SHOP_NAME_EN);
-            var domain = WebUtility.HtmlEncode(DefaultSetting.SHOP_DOMAIN);
+            var brand = WebUtility.HtmlEncode(shop.Name);
+            var domain = WebUtility.HtmlEncode(shop.Domain);
             var year = DateTime.UtcNow.Year;
-            var title = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(subject) ? DefaultSetting.SHOP_NAME_EN : subject);
+            var title = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(subject) ? shop.Name : subject);
             var culture = CultureInfo.CurrentUICulture;
             var lang = string.IsNullOrWhiteSpace(culture.TwoLetterISOLanguageName)
                 ? "en"

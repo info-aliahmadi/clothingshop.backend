@@ -12,6 +12,8 @@ public class SiteSettingConfiguration : IEntityTypeConfiguration<SiteSetting>
     public void Configure(EntityTypeBuilder<SiteSetting> builder)
     {
         builder.ToTable(InfraTableNames.Setting, DatabaseSchemas.Infra);
+        // Limit uniqueness to typed settings so older keys remain untouched.
+        builder.HasIndex(o => o.Key).IsUnique().HasFilter("key LIKE 'Settings.%'");
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Key).HasMaxLength(150);
 

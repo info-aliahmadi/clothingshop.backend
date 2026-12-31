@@ -131,6 +131,12 @@ namespace Hydra.Inventory.Api.Services
             var result = new Result<VariantModel>();
             try
             {
+                if (!await VariantRules.ValidAsync(_queryRepository, [model.Attributes.Select(a => a.AttributeId)]))
+                {
+                    result.Status = ResultStatusEnum.InvalidValidation;
+                    result.Message = "Use one enabled variant value per type.";
+                    return result;
+                }
                 var isSkuExist = await _queryRepository.Table<ProductVariant>()
                     .AnyAsync(v => v.SKU == model.SKU);
                 if (isSkuExist)
@@ -212,6 +218,12 @@ namespace Hydra.Inventory.Api.Services
             var result = new Result<VariantModel>();
             try
             {
+                if (!await VariantRules.ValidAsync(_queryRepository, [model.Attributes.Select(a => a.AttributeId)]))
+                {
+                    result.Status = ResultStatusEnum.InvalidValidation;
+                    result.Message = "Use one enabled variant value per type.";
+                    return result;
+                }
                 var variant = await _queryRepository.Table<ProductVariant>()
                     .Include(v => v.ProductInventory)
                     .Include(v => v.VariantAttributes)

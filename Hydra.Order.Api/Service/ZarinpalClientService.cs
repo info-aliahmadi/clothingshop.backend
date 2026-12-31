@@ -1,4 +1,7 @@
-﻿using Hydra.Kernel;
+using Hydra.Kernel.Resources;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.DependencyInjection;
+using Hydra.Kernel;
 using Hydra.Kernel.Api;
 using Hydra.Kernel.GeneralModels;
 using Hydra.Order.Core.Models.Zarinpal;
@@ -13,6 +16,7 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
         private const string VERIFY_PATH = "pg/v4/payment/verify.json";
         private const string START_PAY_PATH = "pg/StartPay/";
 
+        private readonly IStringLocalizer<SharedResource> _localizer;
         private readonly IApiClient _apiClient;
         private readonly ZarinpalOptions _options;
         private readonly string _baseUrl;
@@ -22,13 +26,20 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
         /// </summary>
         /// <param name="apiClient"></param>
         /// <param name="options"></param>
-        public ZarinpalClientService(IApiClient apiClient, IOptions<ZarinpalOptions> options)
+        /// <param name="localizer">Customer-facing payment messages.</param>
+        // Use the same request snapshot as the checkout gateway.
+        public ZarinpalClientService(
+            [FromKeyedServices(nameof(ZarinpalClientService))] IApiClient apiClient,
+            IOptionsSnapshot<ZarinpalOptions> options,
+            IStringLocalizer<SharedResource> localizer)
         {
+            _localizer = localizer;
             _apiClient = apiClient;
             _options = options.Value;
             // must be https://payment.zarinpal.com/ (or https://sandbox.zarinpal.com/ for sandbox)
             _baseUrl = _options.BaseUrl.TrimEnd('/') + "/";
-            _apiClient.SetBaseAddress(_baseUrl);
+            // PayPal-only installations may have no Zarinpal settings.
+            if (_options.Configured) _apiClient.SetBaseAddress(_baseUrl);
         }
 
         /// <summary>
@@ -47,11 +58,18 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
              string? email,
              CancellationToken cancellationToken = default)
         {
+            // Fail before making a request when this deployment has no Zarinpal merchant.
+            if (!_options.Configured)
+                return new Result<ZarinpalCreatePaymentResponse>
+                {
+                    Status = ResultStatusEnum.Failed, Message = _localizer["ZarinpalNotConfigured"]
+                };
+
             var request = new ZarinpalCreatePaymentRequest
             {
                 merchant_id = _options.MerchantId,
                 amount = amount,
-                currency = DefaultSetting.DEFAULT_CURRENCY_PAYMENT,
+                currency = "IRT", // This adapter accepts toman payments only.
                 callback_url = _options.CallbackUrl,
                 description = $"پرداخت سفارش به شماره: {orderId}",
                 metadata = new ZarinpalCreatePaymentMetadataRequest
@@ -64,19 +82,17 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
 
             try
             {
-                var (statusCode, response, rawBody) = await _apiClient.PostWithErrorBodyAsync<
+                var (_, response, _) = await _apiClient.PostWithErrorBodyAsync<
                     ZarinpalCreatePaymentRequest,
                     ZarinpalCreatePaymentResponse>(REQUEST_PATH, request, cancellationToken);
-
-                Console.WriteLine($"[zarinpal request] status: {(int)statusCode} body: {rawBody}");
 
                 if (response?.data is null || response.data.code != 100 || string.IsNullOrEmpty(response.data.authority))
                 {
                     return new Result<ZarinpalCreatePaymentResponse>
                     {
                         Status = ResultStatusEnum.Failed,
-                        Message = BuildErrorMessage(response?.errors, (int)statusCode, rawBody, "Unable to create Zarinpal payment."),
-                        Errors = BuildErrors(response?.errors),
+                        Message = _localizer["ZarinpalCreationFailed"],
+                        Errors = BuildErrors(response?.errors, _localizer["ZarinpalCreationFailed"]),
                         Data = response
                     };
                 }
@@ -89,12 +105,12 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
                     Data = response
                 };
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return new Result<ZarinpalCreatePaymentResponse>
                 {
                     Status = ResultStatusEnum.ExceptionThrowed,
-                    Message = ex.Message ?? "Unable to create Zarinpal payment.",
+                    Message = _localizer["ZarinpalCreationFailed"],
                 };
             }
         }
@@ -111,6 +127,12 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
                 string authority,
                 CancellationToken cancellationToken = default)
         {
+            if (!_options.Configured)
+                return new Result<ZarinpalVerifyPaymentResponse>
+                {
+                    Status = ResultStatusEnum.Failed, Message = _localizer["ZarinpalNotConfigured"]
+                };
+
             var request = new ZarinpalVerifyPaymentRequest
             {
                 merchant_id = _options.MerchantId,
@@ -120,11 +142,9 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
 
             try
             {
-                var (statusCode, response, rawBody) = await _apiClient.PostWithErrorBodyAsync<
+                var (_, response, _) = await _apiClient.PostWithErrorBodyAsync<
                     ZarinpalVerifyPaymentRequest,
                     ZarinpalVerifyPaymentResponse>(VERIFY_PATH, request, cancellationToken);
-
-                Console.WriteLine($"[zarinpal verify] status: {(int)statusCode} body: {rawBody}");
 
                 // 100 = verified, 101 = already verified (e.g. callback called twice)
                 if (response?.data is null || (response.data.code != 100 && response.data.code != 101))
@@ -132,8 +152,8 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
                     return new Result<ZarinpalVerifyPaymentResponse>
                     {
                         Status = ResultStatusEnum.Failed,
-                        Message = BuildErrorMessage(response?.errors, (int)statusCode, rawBody, "Unable to verify Zarinpal payment."),
-                        Errors = BuildErrors(response?.errors),
+                        Message = _localizer["ZarinpalVerificationFailed"],
+                        Errors = BuildErrors(response?.errors, _localizer["ZarinpalVerificationFailed"]),
                         Data = response,
                     };
                 }
@@ -144,12 +164,12 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
                     Data = response
                 };
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return new Result<ZarinpalVerifyPaymentResponse>
                 {
                     Status = ResultStatusEnum.ExceptionThrowed,
-                    Message = ex.Message ?? "Unable to verify Zarinpal payment.",
+                    Message = _localizer["ZarinpalVerificationFailed"],
                 };
             }
         }
@@ -184,21 +204,12 @@ namespace Hydra.Order.Core.Interfaces.Zarinpal
             return new string(chars);
         }
 
-        private static string BuildErrorMessage(ZarinpalErrorResponse? error, int statusCode, string rawBody, string fallback)
-        {
-            if (error is not null)
-                return error.ToString();
-
-            return string.IsNullOrWhiteSpace(rawBody)
-                ? $"{fallback} (HTTP {statusCode})"
-                : $"{fallback} (HTTP {statusCode}) {rawBody}";
-        }
-
-        private static List<Error> BuildErrors(ZarinpalErrorResponse? error)
+        // Keep the provider code for diagnostics without exposing the raw response to customers.
+        private static List<Error> BuildErrors(ZarinpalErrorResponse? error, string message)
         {
             var errors = new List<Error>();
             if (error is not null)
-                errors.Add(new Error(error.code.ToString(), error.ToString()));
+                errors.Add(new Error(error.code.ToString(), message));
             return errors;
         }
     }

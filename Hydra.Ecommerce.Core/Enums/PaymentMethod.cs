@@ -1,21 +1,9 @@
 namespace Hydra.Ecommerce.Core.Enums;
 
+// Persisted values are also used by the storefront. The former PayPal value (1) stays reserved.
 public enum PaymentMethod : byte
 {
-    /// <summary>
-    /// transfer by zarinpal
-    /// </summary>
-    CreditCard = 0,
-    /// <summary>
-    /// PayPal
-    /// </summary>
-    PayPal = 1,
-    /// <summary>
-    /// Card To card
-    /// </summary>
+    Online = 0,
     BankTransfer = 2,
-    /// <summary>
-    /// Cash On Delivery
-    /// </summary>
-    CashOnDelivery = 3,
+    CashOnDelivery = 3
 }

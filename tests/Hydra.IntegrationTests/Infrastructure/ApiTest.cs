@@ -12,7 +12,7 @@ using NSubstitute;
 
 namespace Hydra.IntegrationTests.Infrastructure;
 
-public sealed class HydraFactory(string connection) : WebApplicationFactory<Program>
+public sealed class HydraFactory(string connection, Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -28,6 +28,8 @@ public sealed class HydraFactory(string connection) : WebApplicationFactory<Prog
             services.RemoveAll<IHostedService>();
             services.RemoveAll<IZarinpalClientService>();
             services.AddSingleton(Substitute.For<IZarinpalClientService>());
+            // Apply scenario-specific gateway doubles after the shared test registrations.
+            configure?.Invoke(services);
         });
     }
 }
@@ -39,9 +41,11 @@ public abstract class ApiTest(PostgresFixture postgres) : IAsyncLifetime
     private HydraFactory factory = null!;
     protected HttpClient Client { get; private set; } = null!;
 
+    protected virtual void ConfigureServices(IServiceCollection services) { }
+
     public async Task InitializeAsync()
     {
-        factory = new HydraFactory(connection);
+        factory = new HydraFactory(connection, ConfigureServices);
         await WithDatabaseAsync(async db =>
         {
             var actual = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());

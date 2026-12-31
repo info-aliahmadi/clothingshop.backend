@@ -1,4 +1,5 @@
-﻿using Hydra.Kernel.GeneralModels;
+﻿using Hydra.Product.Core.Interfaces.Settings;
+using Hydra.Kernel.GeneralModels;
 using Hydra.Kernel.Interface;
 using Hydra.Ecommerce.Core.Domain;
 using Hydra.Product.Core.Interfaces;
@@ -22,13 +23,17 @@ namespace Hydra.Product.Api.Services
         private readonly ICommandRepository _commandRepository;
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
         private readonly ICustomerNotificationService _customerNotificationService;
+        private readonly IProductReviewSettingService _reviews;
+
         public ProductReviewService(
+            IProductReviewSettingService reviews,
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
             IStringLocalizer<SharedResource> sharedlocalizer,
             ICustomerNotificationService customerNotificationService)
         {
             _sharedlocalizer = sharedlocalizer;
+            _reviews = reviews;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
             _customerNotificationService = customerNotificationService;
@@ -101,7 +106,7 @@ namespace Hydra.Product.Api.Services
                 {
                     UserId = productReviewModel.UserId,
                     ProductId = productReviewModel.ProductId,
-                    IsApproved = DefaultSetting.AUTO_APPROVE_REVIEW,
+                    IsApproved = _reviews.Current.AutoApprove,
                     ReviewText = HydraHelper.SanitizeText(productReviewModel.ReviewText),
                     ReplyText = null,
                     CustomerNotifiedOfReply = productReviewModel.CustomerNotifiedOfReply,
@@ -234,7 +239,7 @@ namespace Hydra.Product.Api.Services
                 var oldRating = productReview.Rating;
                 var oldIsApproved = productReview.IsApproved;
 
-                productReview.IsApproved = DefaultSetting.AUTO_APPROVE_REVIEW;
+                productReview.IsApproved = _reviews.Current.AutoApprove;
                 productReview.ReviewText = HydraHelper.SanitizeText(productReviewModel.ReviewText);
                 productReview.CustomerNotifiedOfReply = productReviewModel.CustomerNotifiedOfReply;
                 productReview.Rating = productReviewModel.Rating;

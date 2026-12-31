@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Hydra.Kernel.Data;
 using Hydra.Infrastructure.Security;
@@ -67,6 +68,15 @@ namespace Hydra.Infrastructure.Configuration
 
 
             services.AddlocalizationConfig();
+
+            // On replaceable hosts point this to a persistent, access-restricted volume.
+            var protection = services.AddDataProtection();
+            // The installation worker and runtime must decrypt settings across release directories.
+            if (builder.Configuration["DataProtection:ApplicationName"] is { Length: > 0 } applicationName)
+                protection.SetApplicationName(applicationName);
+            var directory = builder.Configuration["DataProtection:KeyDirectory"];
+            if (!string.IsNullOrWhiteSpace(directory))
+                protection.PersistKeysToFileSystem(new System.IO.DirectoryInfo(directory));
 
             services.AddServices();
 

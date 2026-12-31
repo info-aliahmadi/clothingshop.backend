@@ -8,5 +8,6 @@
         Json = 3,
         stringArray = 4,
         IntegerArray = 5,
+        Object = 6,
     }
 }

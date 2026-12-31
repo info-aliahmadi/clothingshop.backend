@@ -46,6 +46,9 @@ public class Order : BaseEntity<int>
 
     public PaymentMethod PaymentMethodId { get; set; }
 
+    /// <summary>Online processor selected at checkout. Offline methods have no provider.</summary>
+    public PaymentProvider? PaymentProviderId { get; set; }
+
     public CurrencyType UserCurrencyType { get; set; }
 
     public decimal ShippingTax { get; set; }

@@ -206,6 +206,12 @@ Important settings:
 
 > Do not commit real production secrets. Use user secrets, environment variables, or your deployment platform secret store.
 
+### First administrator
+
+The anonymous GET /Auth/initialize route has been retired. Existing accounts are unchanged. On a freshly migrated database with no users, the installer can invoke `dotnet Hydra.Web.dll --initialize-admin` locally. Set `ConnectionStrings__DefaultConnection` explicitly for the child process. Supply a JSON object through redirected standard input with string fields `Name`, `Email`, `Password` and optional `Phone`. The email is the username. The password must meet the configured Identity policy and the installer minimum of 12 characters.
+
+Keep the input out of command arguments, logs and configuration files. The command exits without starting the web server, returns zero on success, and refuses to initialize an existing user database. It creates the account and assigns SUPERADMIN in one transaction. The setup preview does not invoke this command yet.
+
 For local development, you can override sensitive values with user secrets:
 
 ```bash
@@ -459,3 +465,33 @@ These improvements can make the project more useful and attractive for open-sour
 MIT License
 
 Copyright (c) 2026 Hydra Ecommerce | [Ali Ahmadi](mailto:info.aliahmadi@gmail.com).
+
+## Order payment configuration
+
+The payment section in the JSON files keeps each provider's settings together. Only `Provider` selects the gateway for new orders. Filling in the PayPal credentials alone leaves Zarinpal selected. `Currency` describes the catalog prices and fees, while `PayPal.Mode` selects the API environment. Neither setting converts amounts.
+
+Set `Authentication:Payment:Provider` to `Zarinpal`, `PayPal`, or `Disabled` in the backend deployment. The wizard currently stores a preview draft only. See [the configuration template](Hydra.Web/appsettings.example.json). Keep credentials out of source control.
+
+| Provider | Currency | Settings under Authentication:Payment | Storefront callback |
+| --- | --- | --- | --- |
+| Zarinpal | IRT | Zarinpal.BaseUrl, Zarinpal.MerchantId, Zarinpal.CallbackUrl | /payment/zarinpal/callback |
+| PayPal | USD or EUR | PayPal.Mode, PayPal.ClientId, PayPal.ClientSecret, PayPal.CallbackUrl | /payment/paypal/callback |
+
+For a PayPal sandbox deployment, supply these environment variables to Hydra.Web. Replace the example origin with the public HTTPS storefront origin. Supply the two credentials through your deployment secret store.
+
+```dotenv
+Authentication__Payment__Provider=PayPal
+Authentication__Payment__Currency=USD
+Authentication__Payment__PayPal__Mode=Sandbox
+Authentication__Payment__PayPal__ClientId=<sandbox-client-id>
+Authentication__Payment__PayPal__ClientSecret=<sandbox-client-secret>
+Authentication__Payment__PayPal__CallbackUrl=https://shop.example.com/payment/paypal/callback
+```
+
+Use an isolated test store for Sandbox. A successful sandbox capture finalizes the local order and consumes reserved inventory. For production, set Mode to `Live` and supply the matching live credentials. Keep the original credentials and mode available until outstanding orders settle.
+
+The product currency must match the configured currency. No exchange rate is applied. USD and EUR orders default to zero shipping and wrapping fees. To charge for these, set `ShippingCost`, `FreeShippingThreshold` and `GiftWrapAmount` under the same payment section in the selected major currency units. A positive shipping cost requires a positive threshold. The existing toman wallet and gift-card purchase flows use Zarinpal only.
+
+Authenticated checkout loads `GET /Order/CheckoutGateway`. The server validates the method again on placement. An omitted method uses the configured provider, while an explicit mismatch is rejected. Each order records its currency and payment method. A callback is verified against the original payment and owner. A retry of an uncertain PayPal capture checks the same remote order before any new charge. Investigate unresolved `CapturePending` payments with PayPal before releasing stock. This integration uses browser return and explicit retry, without a webhook listener.
+
+References include [PayPal Orders](https://developer.paypal.com/api/rest/integration/orders-api/api-use-cases/standard) and [request idempotency](https://developer.paypal.com/api/rest/reference/idempotency/).

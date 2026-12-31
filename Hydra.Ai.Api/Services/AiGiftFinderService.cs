@@ -476,7 +476,7 @@ Output strictly valid JSON.";
             if (string.IsNullOrWhiteSpace(summary))
             {
                 summary = isFa
-                    ? $"پیشنهادهای {_catalog.PersianName} برای شما"
+                    ? $"پیشنهادهای {_catalog.Name} برای شما"
                     : $"Here are our recommendations from {_catalog.Name}.";
             }
 
@@ -540,7 +540,7 @@ Output strictly valid JSON.";
         {
             var isFa = (lang ?? string.Empty).StartsWith("fa", StringComparison.OrdinalIgnoreCase) || lang == "auto";
             return isFa
-                ? $"متأسفانه در حال حاضر محصول کاملاً منطبق با مشخصات {(ageLabel != null ? $"«{ageLabel}»" : "")} در انبار موجود نیست، اما می‌توانید سایر دسته‌بندی‌های {_catalog.PersianName} را بررسی فرمایید."
+                ? $"متأسفانه در حال حاضر محصول کاملاً منطبق با مشخصات {(ageLabel != null ? $"«{ageLabel}»" : "")} در انبار موجود نیست، اما می‌توانید سایر دسته‌بندی‌های {_catalog.Name} را بررسی فرمایید."
                 : $"We currently don't have items strictly matching these criteria in stock. Please explore our other categories or check back soon!";
         }
 

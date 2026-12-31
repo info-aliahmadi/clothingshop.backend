@@ -10,7 +10,8 @@ namespace Hydra.Product.Api.Handler;
 
 public static class AttributeTypeHandler
 {
-    public sealed record Input(int? Id, string Key, string DisplayName, bool Filterable, int DisplayOrder);
+    public sealed record Input(int? Id, string Key, string DisplayName, bool Filterable, int DisplayOrder,
+        bool? IsEnabled = null, bool? IsVariant = null, AttributeDisplayType? DisplayType = null);
 
     public static async Task<IResult> List(IQueryRepository query)
     {
@@ -37,6 +38,17 @@ public static class AttributeTypeHandler
                 return Error(ResultStatusEnum.InvalidValidation, "The type key cannot be changed.");
             item = existing;
         }
+        var enabled = input.IsEnabled ?? item.IsEnabled;
+        var variant = input.IsVariant ?? item.IsVariant;
+        var display = input.DisplayType ?? item.DisplayType;
+        if (!Enum.IsDefined(display))
+            return Error(ResultStatusEnum.InvalidValidation, "Invalid display type.");
+        if (input.Id.HasValue && (!enabled || !variant) &&
+            await query.Table<ProductVariantAttribute>().AnyAsync(a => a.Attribute.AttributeType == item.Id))
+            return Error(ResultStatusEnum.IsNotAllowed, "This type is used by existing SKUs.");
+        item.IsEnabled = enabled;
+        item.IsVariant = variant;
+        item.DisplayType = display;
         item.DisplayName = name;
         item.Filterable = input.Filterable;
         item.DisplayOrder = input.DisplayOrder;

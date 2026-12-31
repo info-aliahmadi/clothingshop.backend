@@ -1,3 +1,6 @@
+using Hydra.Order.Core.Interfaces.Settings;
+using Hydra.Kernel.Setting.Interface;
+using Hydra.Order.Core.Interfaces.Shipping;
 using Hydra.Auth.Domain;
 using Hydra.Ecommerce.Core.Domain;
 using Hydra.Ecommerce.Core.Enums;
@@ -24,24 +27,37 @@ namespace Hydra.Order.Api.Services
         private readonly ICommandRepository _commandRepository;
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
         private readonly IPaymentService _paymentService;
+        private readonly IShippingCalculator _shipping;
+        private readonly CheckoutGateway _gateway;
         private readonly ICreditService _creditService;
         private readonly IAdminNotificationService _adminNotificationService;
         private readonly ICustomerNotificationService _customerNotificationService;
         private readonly IHostEnvironment _hostEnvironment;
 
+        private readonly IShopSettingService _shop;
+        private readonly IOrderPolicySettingService _orderPolicy;
+
         public OrderService(
+            IShopSettingService shop,
+            IOrderPolicySettingService orderPolicy,
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
             IPaymentService paymentService,
+            CheckoutGateway gateway,
+            IShippingCalculator shipping,
             ICreditService creditService,
             IAdminNotificationService adminNotificationService,
             ICustomerNotificationService customerNotificationService,
             IStringLocalizer<SharedResource> sharedlocalizer,
             IHostEnvironment hostEnvironment)
         {
+            _shop = shop;
+            _orderPolicy = orderPolicy;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
             _paymentService = paymentService;
+            _gateway = gateway;
+            _shipping = shipping;
             _creditService = creditService;
             _adminNotificationService = adminNotificationService;
             _customerNotificationService = customerNotificationService;
@@ -113,6 +129,7 @@ namespace Hydra.Order.Api.Services
                                   ShippingStatusId = order.ShippingStatusId,
                                   PaymentStatusId = order.PaymentStatusId,
                                   PaymentMethodId = order.PaymentMethodId,
+                                  PaymentProviderId = order.PaymentProviderId,
                                   UserCurrencyType = order.UserCurrencyType,
                                   ShippingTax = order.ShippingTax,
                                   ShippingAmount = order.ShippingAmount,
@@ -203,6 +220,7 @@ namespace Hydra.Order.Api.Services
                 ShippingStatusId = order.ShippingStatusId,
                 PaymentStatusId = order.PaymentStatusId,
                 PaymentMethodId = order.PaymentMethodId,
+                PaymentProviderId = order.PaymentProviderId,
                 UserCurrencyType = order.UserCurrencyType,
                 ShippingTax = order.ShippingTax,
                 ShippingAmount = order.ShippingAmount,
@@ -267,7 +285,7 @@ namespace Hydra.Order.Api.Services
                 order.OrderStatusId = (OrderStatus)orderModel.OrderStatusId;
                 order.ShippingStatusId = (ShippingStatus)orderModel.ShippingStatusId;
                 order.PaymentStatusId = orderModel.PaymentStatusId;
-                order.PaymentMethodId = orderModel.PaymentMethodId;
+                // Editing an order or its status must preserve its original payment route.
                 order.UserCurrencyType = orderModel.UserCurrencyType;
                 order.ShippingTax = order.ShippingTax;
                 order.ShippingAmount = order.ShippingAmount;
@@ -349,7 +367,7 @@ namespace Hydra.Order.Api.Services
                 order.ShippingStatusId = orderStatusModel.ShippingStatusId;
                 order.OrderStatusId = orderStatusModel.OrderStatusId;
                 order.PaymentStatusId = orderStatusModel.PaymentStatusId;
-                order.PaymentMethodId = orderStatusModel.PaymentMethodId;
+                // Editing an order or its status must preserve its original payment route.
                 if (!shippingTimingLocked)
                     order.PayShippingNow = orderStatusModel.PayShippingNow;
 
@@ -705,6 +723,7 @@ namespace Hydra.Order.Api.Services
                                   ShippingStatusId = order.ShippingStatusId,
                                   PaymentStatusId = order.PaymentStatusId,
                                   PaymentMethodId = order.PaymentMethodId,
+                                  PaymentProviderId = order.PaymentProviderId,
                                   UserCurrencyType = order.UserCurrencyType,
                                   ShippingTax = order.ShippingTax,
                                   ShippingAmount = order.ShippingAmount,
@@ -805,7 +824,7 @@ namespace Hydra.Order.Api.Services
             result.Data = new UserOrderStatisticsModel()
             {
                 OrdersCount = myOrders.Count(),
-                OrdersTotalAmount = myOrders.Sum(x => x.FinalPrice),
+                OrdersTotalAmount = myOrders.Where(x => x.UserCurrencyType == _gateway.Settings.Unit).Sum(x => x.FinalPrice),
                 ReviewsCount = myReviewsCount
             };
 
@@ -827,9 +846,11 @@ namespace Hydra.Order.Api.Services
             var startOfThisYear = new DateTime(now.Year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var startOfSeriesMonths = startOfThisMonth.AddMonths(-11);
 
+            // Monetary aggregates use the current shop unit. Order counts and history include all units.
+            var defaultCurrency = _gateway.Settings.Unit;
             var paidOrdersQuery = _queryRepository.Table<Ecommerce.Core.Domain.Order>()
                 .AsNoTracking()
-                .Where(x => !x.Deleted && x.PaymentStatusId == PaymentStatus.Paid);
+                .Where(x => x.UserCurrencyType == defaultCurrency && !x.Deleted && x.PaymentStatusId == PaymentStatus.Paid);
 
             var allOrdersQuery = _queryRepository.Table<Ecommerce.Core.Domain.Order>()
                 .AsNoTracking()
@@ -891,12 +912,6 @@ namespace Hydra.Order.Api.Services
                 .Select(x => new { x.CreatedOnUtc })
                 .ToListAsync();
 
-            var defaultCurrency = await paidOrdersQuery
-                .OrderByDescending(x => x.Id)
-                .Select(x => x.UserCurrencyType)
-                .FirstOrDefaultAsync();
-            if (defaultCurrency == CurrencyType.None)
-                defaultCurrency = CurrencyType.Toman;
 
             var ordersByDay = new List<DashboardSeriesPointModel>();
             var salesByDay = new List<DashboardSeriesPointModel>();
@@ -1014,6 +1029,9 @@ namespace Hydra.Order.Api.Services
             var paymentsByPurposeRaw = await _queryRepository.Table<Ecommerce.Core.Domain.Payment>()
                 .AsNoTracking()
                 .Where(x => !x.Deleted && x.Status == PaymentStatus.Paid)
+                .Where(x => (x.Order != null && x.Order.UserCurrencyType == defaultCurrency) ||
+                    (x.CreditTopUp != null && x.CreditTopUp.CurrencyType == defaultCurrency) ||
+                    (x.GiftCardPurchase != null && x.GiftCardPurchase.CurrencyType == defaultCurrency))
                 .GroupBy(x => x.Purpose)
                 .Select(g => new { Purpose = g.Key, Amount = g.Sum(p => p.Amount) })
                 .ToListAsync();
@@ -1033,6 +1051,7 @@ namespace Hydra.Order.Api.Services
                 .Where(oi =>
                     !oi.Order.Deleted &&
                     oi.Order.PaymentStatusId == PaymentStatus.Paid &&
+                    oi.Order.UserCurrencyType == defaultCurrency &&
                     oi.Order.CreatedOnUtc >= startOfTopProducts)
                 .GroupBy(oi => new
                 {
@@ -1138,6 +1157,7 @@ namespace Hydra.Order.Api.Services
                                    ShippingStatusId = o.ShippingStatusId,
                                    PaymentStatusId = o.PaymentStatusId,
                                    PaymentMethodId = o.PaymentMethodId,
+                                   PaymentProviderId = o.PaymentProviderId,
                                    UserCurrencyType = o.UserCurrencyType,
                                    ShippingTax = o.ShippingTax,
                                    ShippingAmount = o.ShippingAmount,
@@ -1242,7 +1262,7 @@ namespace Hydra.Order.Api.Services
         /// 4) PreparePaymentForOrder:
         ///    - gatewayAmount = FinalPrice − StoreCreditAmount
         ///    - if gatewayAmount == 0 → FinalizeOrderPaidWithoutGatewayAsync (stock→Capture→Paid)
-        ///    - else → Zarinpal for gatewayAmount only (credit stays Reserved until ConfirmOrder Capture)
+        ///    - The configured provider charges the remainder after any eligible store credit.
         ///
         /// Money fields:
         /// - FinalPrice = goods after discount (+ shipping if PayShippingNow); NOT reduced by credit.
@@ -1261,6 +1281,27 @@ namespace Hydra.Order.Api.Services
             {
                 result.Status = ResultStatusEnum.Failed;
                 result.Message = _sharedlocalizer["OrderHaveNotItems"];
+                return result;
+            }
+
+            var settings = _gateway.Settings;
+            // A stale checkout must not order a disabled or repriced wrapping service.
+            if (request.GiftWrap && (!settings.GiftWrapEnabled ||
+                request.ExpectedGiftWrapAmount is decimal expectedWrap && expectedWrap != settings.Wrap))
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _sharedlocalizer["GiftWrapChanged"] };
+
+            // Reject stale shipping selections before creating an order or reserving any stock.
+            if (request.ShippingRevision != null && request.ShippingRevision != _shipping.Revision)
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _sharedlocalizer["ShippingSettingsChanged"] };
+            if (!_shipping.Available || (request.ShippingMethodId.HasValue && request.ShippingMethodId != _shipping.Settings.Method))
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _sharedlocalizer["ShippingUnavailable"] };
+
+            // Reject stale provider selections before reserving inventory.
+            if (_gateway.Method is not { } method || _gateway.Provider is not { } provider ||
+                (request.PaymentProviderId.HasValue && request.PaymentProviderId != provider) || (request.PaymentMethodId.HasValue && request.PaymentMethodId != method))
+            {
+                result.Status = ResultStatusEnum.InvalidValidation;
+                result.Message = _sharedlocalizer["CheckoutPaymentSettingsChanged"];
                 return result;
             }
 
@@ -1303,6 +1344,13 @@ namespace Hydra.Order.Api.Services
                     return result;
                 }
 
+                // Compare the catalog currency before reserving stock. Checkout does not convert prices.
+                if (variant.Product.CurrencyType != settings.Unit)
+                {
+                    result.Status = ResultStatusEnum.InvalidValidation;
+                    result.Message = _sharedlocalizer["ProductCurrencyMismatch"];
+                    return result;
+                }
                 item.UnitPrice = variant.SellPrice;
             }
 
@@ -1361,13 +1409,14 @@ namespace Hydra.Order.Api.Services
                     RecipientName = string.IsNullOrWhiteSpace(request.RecipientName) ? null : request.RecipientName.Trim(),
                     RecipientEmail = string.IsNullOrWhiteSpace(request.RecipientEmail) ? null : request.RecipientEmail.Trim(),
                     RecipientPhone = string.IsNullOrWhiteSpace(request.RecipientPhone) ? null : request.RecipientPhone.Trim(),
-                    ShippingMethodId = request.ShippingMethodId,
-                    PaymentMethodId = request.PaymentMethodId,
-                    OrderStatusId = request.PaymentMethodId == PaymentMethod.CashOnDelivery ? OrderStatus.Processing : OrderStatus.Pending,
+                    ShippingMethodId = _shipping.Settings.Method,
+                    PaymentMethodId = method,
+                    PaymentProviderId = provider,
+                    OrderStatusId = method == PaymentMethod.CashOnDelivery ? OrderStatus.Processing : OrderStatus.Pending,
 
                     ShippingStatusId = ShippingStatus.NotYetShipped,
-                    PaymentStatusId = request.PaymentMethodId == PaymentMethod.CashOnDelivery ? PaymentStatus.Authorized : PaymentStatus.Pending,
-                    UserCurrencyType = DefaultSetting.DEFAULT_CURRENCY,
+                    PaymentStatusId = method == PaymentMethod.CashOnDelivery ? PaymentStatus.Authorized : PaymentStatus.Pending,
+                    UserCurrencyType = settings.Unit,
                     TotalAmount = serverSubtotal,
                     FinalPrice = serverSubtotal,
                     CreatedOnUtc = currentDatetime
@@ -1535,17 +1584,15 @@ namespace Hydra.Order.Api.Services
                 // IMPORTANT: store credit is NOT subtracted from FinalPrice — it is a separate tender.
                 order.FinalPrice = order.TotalAmount - totalOrderDiscount;
 
-                var shippingAmount = order.FinalPrice < DefaultSetting.FREE_SHIPPING_THRESHOLD
-                    ? DefaultSetting.DEFAULT_SHIPPING_COST
-                    : 0m;
-                order.ShippingAmount = shippingAmount;
-                order.PayShippingNow = request.PayShippingNow;
-                if (shippingAmount > 0 && request.PayShippingNow)
-                    order.FinalPrice += shippingAmount;
+                // Persist the original quote. Retries use these amounts even if shop rates change.
+                var shipping = _shipping.Calculate(order.FinalPrice, request.PayShippingNow);
+                order.ShippingAmount = shipping.Fee;
+                order.PayShippingNow = shipping.PayNow;
+                order.FinalPrice += shipping.DueNow;
 
                 order.GiftWrap = request.GiftWrap;
-                order.GiftWrapAmount = request.GiftWrap && DefaultSetting.GIFT_WRAP_CHARGE_ENABLED
-                    ? DefaultSetting.GIFT_WRAP_AMOUNT
+                order.GiftWrapAmount = request.GiftWrap
+                    ? settings.Wrap
                     : 0m;
                 if (order.GiftWrapAmount > 0)
                     order.FinalPrice += order.GiftWrapAmount;
@@ -1553,7 +1600,12 @@ namespace Hydra.Order.Api.Services
                 Console.WriteLine("[FinalPrice] :" + order.FinalPrice);
 
                 // Client must have computed the same FinalPrice (pre-credit) or we abort.
-                if (order.FinalPrice.ToFixed() != request.FinalPrice.ToFixed())
+                // Precision follows the order currency, independently of the selected gateway.
+                var fractional = order.UserCurrencyType is CurrencyType.Dollar or CurrencyType.Euro;
+                if (fractional)
+                    order.FinalPrice = Math.Round(order.FinalPrice, 2, MidpointRounding.AwayFromZero);
+                if (fractional ? order.FinalPrice != Math.Round(request.FinalPrice, 2, MidpointRounding.AwayFromZero)
+                    : order.FinalPrice.ToFixed() != request.FinalPrice.ToFixed())
                 {
 
                     Console.WriteLine("[order.FinalPrice.ToFixed() != request.FinalPrice.ToFixed()] :");
@@ -1571,8 +1623,8 @@ namespace Hydra.Order.Api.Services
                 // - Wallet is NOT Reserved inside this transaction; Reserve runs after COMMIT
                 //   so OrderId exists for FK and PaymentService can see the order.
                 // - Capture happens later: Finalize (full credit) or ConfirmOrder (mix + gateway OK).
-                var requestedCredit = Math.Round(Math.Max(0, request.StoreCreditAmount), 0, MidpointRounding.AwayFromZero);
-                if (requestedCredit > 0 && request.PaymentMethodId == PaymentMethod.CashOnDelivery)
+                var requestedCredit = Math.Round(Math.Max(0, request.StoreCreditAmount), fractional ? 2 : 0, MidpointRounding.AwayFromZero);
+                if (requestedCredit > 0 && method == PaymentMethod.CashOnDelivery)
                 {
                     transaction.Rollback();
                     result.Status = ResultStatusEnum.InvalidValidation;
@@ -1580,10 +1632,21 @@ namespace Hydra.Order.Api.Services
                     return result;
                 }
 
+                // Validate against the final server-calculated total, including delivery.
+                if (requestedCredit > 0 && !_gateway.Wallet.CanApply(requestedCredit,
+                    Math.Round(order.FinalPrice, fractional ? 2 : 0, MidpointRounding.AwayFromZero)))
+                {
+                    transaction.Rollback();
+                    result.Status = ResultStatusEnum.InvalidValidation;
+                    result.Message = _sharedlocalizer["WalletCreditUnavailable"];
+                    return result;
+                }
+
                 if (requestedCredit > 0)
                 {
                     var balanceResult = await _creditService.GetBalanceAsync(userId);
-                    var available = Math.Round(balanceResult.Data?.AvailableBalance ?? 0m, 0, MidpointRounding.AwayFromZero);
+                    // Compare the exact balance so a fractional wallet cannot be rounded up or down.
+                    var available = balanceResult.Data?.AvailableBalance ?? 0m;
                     if (available < requestedCredit)
                     {
                         transaction.Rollback();
@@ -1592,8 +1655,8 @@ namespace Hydra.Order.Api.Services
                         return result;
                     }
 
-                    // Remainder after credit (if any) is what Zarinpal will charge.
-                    order.StoreCreditAmount = Math.Min(requestedCredit, Math.Round(order.FinalPrice, 0, MidpointRounding.AwayFromZero));
+                    // Only the remainder is charged through the gateway.
+                    order.StoreCreditAmount = Math.Min(requestedCredit, Math.Round(order.FinalPrice, fractional ? 2 : 0, MidpointRounding.AwayFromZero));
                 }
                 else
                 {
@@ -1670,7 +1733,7 @@ namespace Hydra.Order.Api.Services
                                 productVariant?.SKU ?? ""];
                             return result;
                         }
-                        if (request.PaymentMethodId == PaymentMethod.CashOnDelivery)
+                        if (method == PaymentMethod.CashOnDelivery)
                         {
                             // COD: treat as sold now (Authorized).
                             inventory.StockQuantity -= item.Quantity;
@@ -1686,8 +1749,8 @@ namespace Hydra.Order.Api.Services
                         {
                             ProductInventoryId = inventory.Id,
                             TransactionType = TransactionType.Sale,
-                            StockQuantity = request.PaymentMethodId == PaymentMethod.CashOnDelivery ? -item.Quantity : 0,
-                            ReservedQuantity = request.PaymentMethodId == PaymentMethod.CashOnDelivery ? 0 : item.Quantity,
+                            StockQuantity = method == PaymentMethod.CashOnDelivery ? -item.Quantity : 0,
+                            ReservedQuantity = method == PaymentMethod.CashOnDelivery ? 0 : item.Quantity,
                             CreatedDatetime = currentDatetime
                         };
                         await _commandRepository.InsertAsync(inventoryTransaction);
@@ -1748,13 +1811,15 @@ namespace Hydra.Order.Api.Services
             // ── 5. Payment prep / credit-only settle ─────────────────────────
             // PreparePaymentForOrder branches on GetGatewayAmount(order) = FinalPrice − StoreCreditAmount:
             // - 0 → FinalizeOrderPaidWithoutGatewayAsync (stock sold → Capture credit → Paid)
-            // - >0 → create Zarinpal payment for gateway amount only; credit stays Reserved until ConfirmOrder
+            // - >0 → create a payment with the selected provider for gateway amount only; credit stays Reserved until ConfirmOrder
             // - COD already Authorized above → returns OrderId without gateway
             return await PreparePaymentForOrder(createdOrder);
         }
 
+        // Retries use the original order currency precision even after the shop changes providers.
         private static decimal GetGatewayAmount(Ecommerce.Core.Domain.Order order) =>
-            Math.Max(0, Math.Round(order.FinalPrice - order.StoreCreditAmount, 0, MidpointRounding.AwayFromZero));
+            Math.Max(0, Math.Round(order.FinalPrice - order.StoreCreditAmount,
+                order.UserCurrencyType is CurrencyType.Dollar or CurrencyType.Euro ? 2 : 0, MidpointRounding.AwayFromZero));
 
         /// <summary>
         /// Converts CreateOrder reservations into a completed sale (Stock ↓, Reserved ↓).
@@ -1947,7 +2012,7 @@ namespace Hydra.Order.Api.Services
             {
                 var gatewayAmount = GetGatewayAmount(order);
 
-                // Fully covered by store credit (or zero-price): no Zarinpal — finalize stock + credit + Paid.
+                // A fully covered order still needs stock settlement, but has no gateway callback.
                 if (gatewayAmount <= 0)
                 {
                     return await FinalizeOrderPaidWithoutGatewayAsync(order);
@@ -1967,7 +2032,7 @@ namespace Hydra.Order.Api.Services
                     gatewayAmount,
                     user?.PhoneNumber,
                     user?.Email,
-                    order.PaymentMethodId,
+                    order.PaymentProviderId,
                     PaymentPurpose.Order,
                     orderId: order.Id);
 
@@ -2012,7 +2077,8 @@ namespace Hydra.Order.Api.Services
             var result = new Result<VerifyPaymentResultModel>();
             try
             {
-                var verifyPayment = await _paymentService.VerifyPayment(confirmOrderRequest);
+                // Check ownership before any provider call that can capture funds.
+                var verifyPayment = await _paymentService.VerifyPayment(confirmOrderRequest, userId: userId);
 
                 if (verifyPayment.Data is null)
                 {
@@ -2085,6 +2151,19 @@ namespace Hydra.Order.Api.Services
                 using var transaction = await _commandRepository.BeginTransactionAsync();
                 try
                 {
+                    // Claim stock settlement once, in the same transaction as the inventory mutations.
+                    if (order.PaymentProviderId == PaymentProvider.PayPal)
+                    {
+                        var changed = await _queryRepository.Table<Ecommerce.Core.Domain.Order>()
+                            .Where(o => o.Id == order.Id && o.PaymentId == verifyPayment.Data.PaymentId &&
+                                o.OrderStatusId == OrderStatus.Pending && o.PaymentStatusId == PaymentStatus.Pending)
+                            .ExecuteUpdateAsync(set => set.SetProperty(o => o.PaymentStatusId, PaymentStatus.Paid));
+                        if (changed == 0)
+                        {
+                            await transaction.RollbackAsync();
+                            return verifyPayment;
+                        }
+                    }
                     await ApplyReservedStockAsSoldAsync(order.OrderItems);
 
                     order.OrderStatusId = OrderStatus.Processing;
@@ -2113,7 +2192,7 @@ namespace Hydra.Order.Api.Services
                     (_sharedlocalizer["AdminLabelOrderId"].Value, order.Id.ToString()),
                     (_sharedlocalizer["AdminLabelCustomer"].Value, order.User?.Name ?? order.User?.Email ?? userId.ToString()),
                     (_sharedlocalizer["AdminLabelEmail"].Value, order.User?.Email ?? "-"),
-                    (_sharedlocalizer["AdminLabelFinalPrice"].Value, order.FinalPrice.ToString("N0")),
+                    (_sharedlocalizer["AdminLabelFinalPrice"].Value, order.FinalPrice.ToString(order.UserCurrencyType is CurrencyType.Dollar or CurrencyType.Euro ? "N2" : "N0")),
                     (_sharedlocalizer["AdminLabelPaymentId"].Value, order.PaymentId?.ToString() ?? "-"),
                 ]);
 
@@ -2151,8 +2230,19 @@ namespace Hydra.Order.Api.Services
         }
 
         /// <summary>
-        /// Retries ZarinPal payment for an existing unpaid order (creates a new payment, not a new order).
+        /// Void open attempts before cancelling an order or starting another attempt.
         /// </summary>
+        private async Task VoidOpenAttemptsAsync(int orderId)
+        {
+            var attempts = _queryRepository.Table<Ecommerce.Core.Domain.Payment>()
+                .Where(p => p.OrderId == orderId && !p.Deleted);
+            // Voiding and claiming a PayPal capture both require Pending, so only one transition can win.
+            await attempts.Where(p => p.Status == PaymentStatus.Pending)
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.Status, PaymentStatus.Voided));
+            if (await attempts.AnyAsync(p => p.Status == PaymentStatus.CapturePending || p.Status == PaymentStatus.Paid))
+                throw new InvalidOperationException(_sharedlocalizer["PaymentReconciliationRequired"]);
+        }
+
         public async Task<Result<PreparePaymentModel>> RetryPayment(int userId, int orderId)
         {
             var result = new Result<PreparePaymentModel>();
@@ -2180,6 +2270,25 @@ namespace Hydra.Order.Api.Services
                 {
                     result.Data = new PreparePaymentModel { OrderId = order.Id };
                     return result;
+                }
+
+                // Reconcile an interrupted capture before allowing another payment attempt.
+                if (order.PaymentProviderId == PaymentProvider.PayPal && order.PaymentId != null)
+                {
+                    var existing = await _queryRepository.Table<Ecommerce.Core.Domain.Payment>()
+                        .AsNoTracking().SingleOrDefaultAsync(p => p.Id == order.PaymentId &&
+                            p.OrderId == order.Id && !p.Deleted);
+                    if (existing?.Status is PaymentStatus.CapturePending or PaymentStatus.Paid)
+                    {
+                        var confirmation = await ConfirmOrder(userId, new ConfirmOrderRequest
+                        {
+                            Authority = existing.TransactionTrackingCode!, Status = "OK"
+                        });
+                        result.Status = confirmation.Status;
+                        result.Message = confirmation.Message;
+                        if (confirmation.Succeeded) result.Data = new PreparePaymentModel { OrderId = order.Id };
+                        return result;
+                    }
                 }
 
                 var hasSuccessfulPayment = await _queryRepository.Table<Ecommerce.Core.Domain.Payment>()
@@ -2211,10 +2320,11 @@ namespace Hydra.Order.Api.Services
                     return result;
                 }
 
-                if (order.PaymentMethodId != PaymentMethod.CreditCard)
+                // A replacement attempt must still use the original gateway and currency.
+                if (order.PaymentMethodId != _gateway.Method || order.PaymentProviderId != _gateway.Provider || order.UserCurrencyType != _gateway.Settings.Unit)
                 {
                     result.Status = ResultStatusEnum.InvalidValidation;
-                    result.Message = _sharedlocalizer["RetryPaymentZarinPalOnly"];
+                    result.Message = _sharedlocalizer["OriginalGatewayUnavailable"];
                     return result;
                 }
 
@@ -2225,19 +2335,7 @@ namespace Hydra.Order.Api.Services
                     return await FinalizeOrderPaidWithoutGatewayAsync(order);
                 }
 
-                var previousPendingPayments = await _queryRepository.Table<Ecommerce.Core.Domain.Payment>()
-                    .Where(x => x.OrderId == orderId && x.Status == PaymentStatus.Pending && !x.Deleted)
-                    .ToListAsync();
-
-                if (previousPendingPayments.Count > 0)
-                {
-                    foreach (var previousPayment in previousPendingPayments)
-                    {
-                        previousPayment.Status = PaymentStatus.Voided;
-                        _commandRepository.Update(previousPayment);
-                    }
-                    await _commandRepository.SaveChangesAsync();
-                }
+                await VoidOpenAttemptsAsync(order.Id);
 
                 var user = await _queryRepository.Table<User>()
                     .FirstOrDefaultAsync(a => a.Id == userId);
@@ -2254,7 +2352,7 @@ namespace Hydra.Order.Api.Services
                     gatewayAmount,
                     user.PhoneNumber,
                     user.Email,
-                    order.PaymentMethodId,
+                    order.PaymentProviderId,
                     PaymentPurpose.Order,
                     orderId: order.Id);
 
@@ -2329,7 +2427,7 @@ namespace Hydra.Order.Api.Services
         /// </remarks>
         public async Task<int> ExpireUnpaidPendingOrdersAsync()
         {
-            var cutoff = DateTime.UtcNow.AddMinutes(-DefaultSetting.UNPAID_ORDER_EXPIRY_MINUTES);
+            var cutoff = DateTime.UtcNow.AddMinutes(-_orderPolicy.Current.UnpaidOrderExpiryMinutes);
             var expiredOrders = await _queryRepository.Table<Ecommerce.Core.Domain.Order>()
                 .Include(x => x.OrderItems)
                 .Where(x =>
@@ -2371,6 +2469,9 @@ namespace Hydra.Order.Api.Services
         /// </summary>
         private async Task CancelPendingOrderInternalAsync(Ecommerce.Core.Domain.Order order)
         {
+            if (order.PaymentProviderId == PaymentProvider.PayPal)
+                await VoidOpenAttemptsAsync(order.Id);
+
             // 1) Unlock wallet first (Available ← Reserved) while order is still Pending.
             if (order.StoreCreditAmount > 0)
             {
@@ -2506,6 +2607,7 @@ namespace Hydra.Order.Api.Services
                     OrderStatus = order.OrderStatusId,
                     PaymentStatus = order.PaymentStatusId,
                     PaymentMethod = order.PaymentMethodId,
+                    PaymentProvider = order.PaymentProviderId,
                     PaymentTrackingCode = payment?.PaymentTrackingCode ?? payment?.TransactionTrackingCode,
                     CustomerName = !string.IsNullOrWhiteSpace(order.RecipientName) ? order.RecipientName : order.User?.Name,
                     CustomerEmail = !string.IsNullOrWhiteSpace(order.RecipientEmail) ? order.RecipientEmail : order.User?.Email,
@@ -2533,7 +2635,7 @@ namespace Hydra.Order.Api.Services
                     }).ToList()
                 };
 
-                result.Data = OrderInvoicePdfBuilder.Build(invoiceData, _sharedlocalizer);
+                result.Data = OrderInvoicePdfBuilder.Build(invoiceData, _sharedlocalizer, _shop.Current);
                 return result;
             }
             catch (Exception e)

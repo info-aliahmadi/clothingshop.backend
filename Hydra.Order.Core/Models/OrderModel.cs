@@ -30,6 +30,7 @@ namespace Hydra.Order.Core.Models
             ShippingStatusId = order.ShippingStatusId;
             PaymentStatusId = order.PaymentStatusId;
             PaymentMethodId = order.PaymentMethodId;
+            PaymentProviderId = order.PaymentProviderId;
 
             UserCurrencyType = order.UserCurrencyType;
 
@@ -162,6 +163,9 @@ namespace Hydra.Order.Core.Models
         /// </summary>
         /// <returns></returns>
         public PaymentMethod PaymentMethodId { get; set; }
+
+        /// <summary>Online processor selected at checkout. Offline methods have no provider.</summary>
+        public PaymentProvider? PaymentProviderId { get; set; }
 
         /// <summary>
         /// 

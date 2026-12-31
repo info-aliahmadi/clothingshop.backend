@@ -19,7 +19,8 @@ namespace Hydra.Crm.Core.EntityConfiguration.Subscribe
 
             entity.HasData(new SubscribeLabel()
             {
-                Id = DefaultSetting.DEFAULT_SUBSCRIBE_LABEL,
+                // A permanent seed identity, independent of the shop preference.
+                Id = 1,
                 InsertDate = DateTime.SpecifyKind(DateTime.Parse("2026-04-23"), DateTimeKind.Utc),
                 Title = "General"
             });

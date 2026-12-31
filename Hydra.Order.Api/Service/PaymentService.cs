@@ -1,3 +1,4 @@
+using Hydra.Ecommerce.Core.Domain;
 using Hydra.Ecommerce.Core.Enums;
 using Hydra.Kernel;
 using Hydra.Kernel.Extension;
@@ -7,14 +8,15 @@ using Hydra.Order.Api.Services;
 using Hydra.Order.Core.Interfaces;
 using Hydra.Order.Core.Interfaces.Zarinpal;
 using Hydra.Order.Core.Models;
-using Hydra.Order.Core.Models.Paypal;
+using Hydra.Order.Core.Interfaces.Paypal;
+using Hydra.Kernel.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Dynamic.Core;
-using System.Transactions;
-
-
+using PaymentRow = Hydra.Ecommerce.Core.Domain.Payment;
+using OrderRow = Hydra.Ecommerce.Core.Domain.Order;
 using Microsoft.Extensions.Localization;
 using Hydra.Kernel.Resources;
+
 namespace Hydra.Payment.Api.Services
 {
     public class PaymentService : IPaymentService
@@ -22,246 +24,377 @@ namespace Hydra.Payment.Api.Services
         private readonly IQueryRepository _queryRepository;
         private readonly ICommandRepository _commandRepository;
         private readonly IZarinpalClientService _zarinpalClientService;
+        private readonly IPaypalClientService _paypal;
+        private readonly CheckoutGateway _gateway;
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
-        public PaymentService(IQueryRepository queryRepository, ICommandRepository commandRepository, IZarinpalClientService zarinpalClientService, IStringLocalizer<SharedResource> sharedlocalizer)
+
+        public PaymentService(
+            IQueryRepository queryRepository,
+            ICommandRepository commandRepository,
+            IZarinpalClientService zarinpalClientService,
+            IStringLocalizer<SharedResource> sharedlocalizer,
+            IPaypalClientService paypal,
+            CheckoutGateway gateway)
         {
+            _paypal = paypal;
+            _gateway = gateway;
             _sharedlocalizer = sharedlocalizer;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
             _zarinpalClientService = zarinpalClientService;
         }
 
-        // --- User-facing methods ---
-
-        /// <summary>
-        ///
-        /// </summary>
-        /// <param name="paymentModel"></param>
-        /// <returns></returns>
+        /// <summary>Start a payment attempt. Only verified settlement sets the payment date.</summary>
         public async Task<Result<PreparePaymentModel>> PreparePaymentAsync(
             int userId,
             decimal amount,
             string? userMobile,
             string? userEmail,
-            PaymentMethod paymentMethod,
+            PaymentProvider? provider,
             PaymentPurpose purpose,
             int? orderId = null,
             int? creditTopUpId = null,
             int? giftCardPurchaseId = null)
         {
-            var result = new Result<PreparePaymentModel>();
             try
             {
-                if (amount <= 0)
-                {
-                    result.Status = ResultStatusEnum.InvalidValidation;
-                    result.Message = _sharedlocalizer["AmountNotValid"];
-                    result.Errors.Add(new Error(nameof(amount), _sharedlocalizer["AmountNotValid"]));
-                    return result;
-                }
-                if (paymentMethod != PaymentMethod.CreditCard)
-                {
-                    result.Status = ResultStatusEnum.InvalidValidation;
-                    result.Message = _sharedlocalizer["PaymentCreditCardOnly"];
-                    result.Errors.Add(new Error(nameof(paymentMethod), _sharedlocalizer["PaymentCreditCardOnly"]));
-                    return result;
-                }
+                var target = new PaymentTarget(purpose, orderId, creditTopUpId, giftCardPurchaseId);
+                var reference = target.Reference;
+                var error = ValidatePreparation(amount, provider, purpose, reference);
+                if (error != null) return error;
 
-                var metadataOrderId = ResolveZarinpalMetadataId(purpose, orderId, creditTopUpId, giftCardPurchaseId);
-                if (metadataOrderId is null)
-                {
-                    result.Status = ResultStatusEnum.InvalidValidation;
-                    result.Message = _sharedlocalizer["AmountNotValid"];
-                    result.Errors.Add(new Error(nameof(purpose), "Related entity id is required for payment purpose."));
-                    return result;
-                }
+                var result = await RequestRedirectAsync(provider, reference!, amount, userMobile, userEmail);
+                if (!result.Succeeded) return result;
 
-                // convert to toman
-                var parsedAmount = (int)amount;
-
-                Console.WriteLine("[zarinpal] : Started");
-
-                var zarinpalCreatePayment = await _zarinpalClientService.CreatePaymentAsync(
-                    metadataOrderId,
-                    parsedAmount,
-                    userMobile,
-                    userEmail);
-
-                Console.WriteLine("[zarinpal] : zarinpalCreatePayment.Errors:" + zarinpalCreatePayment.Errors);
-                Console.WriteLine("[zarinpal] : zarinpalCreatePayment.Message:" + zarinpalCreatePayment.Message);
-                Console.WriteLine("[zarinpal] : zarinpalCreatePayment.Succeeded:" + zarinpalCreatePayment.Succeeded);
-
-                if (!zarinpalCreatePayment.Succeeded)
-                {
-                    result.Errors = zarinpalCreatePayment.Errors;
-                    result.Message = zarinpalCreatePayment.Message;
-                    result.Status = zarinpalCreatePayment.Status;
-                    return result;
-                }
-                var dateTime = DateTime.UtcNow;
-                // Authority
-                var transactionCode = zarinpalCreatePayment.Data.data.authority;
-
-                Console.WriteLine("[transactionCode] : " + transactionCode);
-
-                var payment = new Ecommerce.Core.Domain.Payment()
-                {
-                    UserId = userId,
-                    Purpose = purpose,
-                    OrderId = purpose == PaymentPurpose.Order ? orderId : null,
-                    CreditTopUpId = purpose == PaymentPurpose.CreditTopUp ? creditTopUpId : null,
-                    GiftCardPurchaseId = purpose == PaymentPurpose.GiftCardPurchase ? giftCardPurchaseId : null,
-                    Amount = amount,
-                    TransactionTrackingCode = transactionCode,
-                    PaymentTrackingCode = string.Empty,
-                    PaymentDateUtc = dateTime,
-                    PaymentTypeId = paymentMethod,
-                    Status = PaymentStatus.Pending,
-                    Deleted = false,
-                    CreatedOnUtc = dateTime,
-                    CardType = string.Empty,
-                    CardName = string.Empty,
-                    CardNumber = string.Empty,
-                    MaskedCreditCardNumber = string.Empty,
-                    CardCvv2 = string.Empty,
-                    CardExpirationMonth = string.Empty,
-                    CardExpirationYear = string.Empty,
-                };
-
-                await _commandRepository.InsertAsync(payment);
+                var pending = CreatePendingPayment(userId, amount, provider, target,
+                    result.Data.TransactionTrackingCode);
+                await _commandRepository.InsertAsync(pending);
                 await _commandRepository.SaveChangesAsync();
 
-                Console.WriteLine("[Payment] : SaveChangesAsync");
-
-                result.Data = new PreparePaymentModel()
-                {
-                    Purpose = purpose,
-                    OrderId = orderId ?? 0,
-                    CreditTopUpId = creditTopUpId,
-                    GiftCardPurchaseId = giftCardPurchaseId,
-                    PaymentId = payment.Id,
-                    TransactionTrackingCode = transactionCode,
-                    RedirectUrl = zarinpalCreatePayment.Data.RedirectUrl
-                };
-
+                result.Data.PaymentId = pending.Id;
+                result.Data.Purpose = purpose;
+                result.Data.OrderId = orderId ?? 0;
+                result.Data.CreditTopUpId = creditTopUpId;
+                result.Data.GiftCardPurchaseId = giftCardPurchaseId;
                 return result;
             }
-            catch (Exception e)
+            catch (Exception)
             {
-
-                Console.WriteLine("[Exception] : " + e.Message);
-                result.Message = e.Message;
-                result.Status = ResultStatusEnum.ExceptionThrowed;
-                return result;
+                return new()
+                {
+                    Status = ResultStatusEnum.ExceptionThrowed,
+                    Message = _sharedlocalizer["PaymentPreparationFailed"]
+                };
             }
         }
 
-        private static string? ResolveZarinpalMetadataId(
-            PaymentPurpose purpose,
-            int? orderId,
-            int? creditTopUpId,
-            int? giftCardPurchaseId) =>
-            purpose switch
-            {
-                PaymentPurpose.Order when orderId is int oid && oid > 0 => oid.ToString(),
-                PaymentPurpose.CreditTopUp when creditTopUpId is int tid && tid > 0 => $"credit-topup-{tid}",
-                PaymentPurpose.GiftCardPurchase when giftCardPurchaseId is int gid && gid > 0 => $"gift-card-{gid}",
-                _ => null,
-            };
+        private Result<PreparePaymentModel>? ValidatePreparation(
+            decimal amount, PaymentProvider? provider, PaymentPurpose purpose, string? reference)
+        {
+            if (amount <= 0)
+                return new()
+                {
+                    Status = ResultStatusEnum.InvalidValidation,
+                    Message = _sharedlocalizer["AmountNotValid"],
+                    Errors = [new Error(nameof(amount), _sharedlocalizer["AmountNotValid"])]
+                };
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="transactionTrackingCode">Authority</param>
-        /// <param name="status"></param>
-        /// <returns></returns>
+            // Each gateway explicitly declares which purchases it can handle.
+            var supported = provider switch
+            {
+                PaymentProvider.Zarinpal or PaymentProvider.PayPal => purpose is PaymentPurpose.Order or PaymentPurpose.CreditTopUp or PaymentPurpose.GiftCardPurchase,
+                _ => false
+            };
+            if (_gateway.Provider != provider || !supported) return UnavailableMethod();
+
+            if (reference == null)
+                return new()
+                {
+                    Status = ResultStatusEnum.InvalidValidation,
+                    Message = _sharedlocalizer["PaymentReferenceRequired"],
+                    Errors = [new Error(nameof(purpose), _sharedlocalizer["PaymentReferenceRequired"])]
+                };
+
+            return null;
+        }
+
+        // Both gateways return a browser redirect and a lookup key. Neither proves payment.
+        private async Task<Result<PreparePaymentModel>> RequestRedirectAsync(
+            PaymentProvider? provider, string reference, decimal amount, string? mobile, string? email)
+        {
+            // Online attempts route only through the explicitly selected processor.
+            return provider switch
+            {
+                PaymentProvider.Zarinpal => await RequestZarinpalRedirectAsync(reference, amount, mobile, email),
+                PaymentProvider.PayPal => await RequestPayPalRedirectAsync(reference, amount),
+                _ => UnavailableMethod()
+            };
+        }
+
+        private Result<PreparePaymentModel> UnavailableMethod() => new()
+        {
+            Status = ResultStatusEnum.InvalidValidation,
+            Message = _sharedlocalizer["PaymentMethodUnavailable"]
+        };
+
+        private async Task<Result<PreparePaymentModel>> RequestPayPalRedirectAsync(string reference, decimal amount)
+        {
+            var remote = await _paypal.CreateOrderAsync(amount, _gateway.Settings.Currency, reference);
+            return new() { Data = new() { TransactionTrackingCode = remote.Id, RedirectUrl = remote.ApprovalUrl } };
+        }
+
+        private async Task<Result<PreparePaymentModel>> RequestZarinpalRedirectAsync(
+            string reference, decimal amount, string? mobile, string? email)
+        {
+            var created = await _zarinpalClientService.CreatePaymentAsync(reference, checked((int)amount), mobile, email);
+            if (!created.Succeeded)
+                return new() { Status = created.Status, Message = created.Message, Errors = created.Errors };
+
+            return new()
+            {
+                Data = new()
+                {
+                    TransactionTrackingCode = created.Data.data.authority,
+                    RedirectUrl = created.Data.RedirectUrl
+                }
+            };
+        }
+
+        // A ledger row belongs to exactly one purchase, even when multiple IDs were supplied.
+        private static PaymentRow CreatePendingPayment(
+            int userId, decimal amount, PaymentProvider? provider, PaymentTarget target, string transactionCode) => new()
+        {
+            UserId = userId,
+            Purpose = target.Purpose,
+            OrderId = target.Purpose == PaymentPurpose.Order ? target.OrderId : null,
+            CreditTopUpId = target.Purpose == PaymentPurpose.CreditTopUp ? target.CreditTopUpId : null,
+            GiftCardPurchaseId = target.Purpose == PaymentPurpose.GiftCardPurchase ? target.GiftCardPurchaseId : null,
+            Amount = amount,
+            TransactionTrackingCode = transactionCode,
+            PaymentTrackingCode = string.Empty,
+            PaymentDateUtc = null,
+            PaymentMethodId = PaymentMethod.Online,
+            PaymentProviderId = provider,
+            Status = PaymentStatus.Pending,
+            CreatedOnUtc = DateTime.UtcNow,
+            CardType = string.Empty,
+            CardName = string.Empty,
+            CardNumber = string.Empty,
+            MaskedCreditCardNumber = string.Empty,
+            CardCvv2 = string.Empty,
+            CardExpirationMonth = string.Empty,
+            CardExpirationYear = string.Empty
+        };
+
+        private sealed record PaymentTarget(PaymentPurpose Purpose, int? OrderId, int? CreditTopUpId, int? GiftCardPurchaseId)
+        {
+            // Prefix non-order IDs to keep references distinct across the three purchase types.
+            public string? Reference => Purpose switch
+            {
+                PaymentPurpose.Order when OrderId is > 0 => OrderId.Value.ToString(),
+                PaymentPurpose.CreditTopUp when CreditTopUpId is > 0 => $"credit-topup-{CreditTopUpId}",
+                PaymentPurpose.GiftCardPurchase when GiftCardPurchaseId is > 0 => $"gift-card-{GiftCardPurchaseId}",
+                _ => null
+            };
+        }
+
+        /// <summary>Verify the original payment attempt, even if the shop has switched providers.</summary>
         public async Task<Result<VerifyPaymentResultModel>> VerifyPayment(
             ConfirmOrderRequest confirmOrderRequest,
-            PaymentPurpose expectedPurpose = PaymentPurpose.Order)
+            PaymentPurpose expectedPurpose = PaymentPurpose.Order,
+            int? userId = null)
         {
-            Console.WriteLine("[zarinpal VerifyPayment] : Started");
-            var result = new Result<VerifyPaymentResultModel>();
             try
             {
-                var payment = await _queryRepository.Table<Ecommerce.Core.Domain.Payment>()
-                    .FirstOrDefaultAsync(x =>
-                        x.TransactionTrackingCode == confirmOrderRequest.Authority &&
-                        !x.Deleted);
+                var payment = await FindAttemptAsync(confirmOrderRequest.Authority, expectedPurpose, userId);
+                if (payment == null)
+                    return new() { Status = ResultStatusEnum.NotFound, Message = _sharedlocalizer["PaymentNotFound"] };
 
-                if (payment is null)
+                if (payment.Status is not (PaymentStatus.Pending or PaymentStatus.Paid or PaymentStatus.CapturePending))
+                    return InactiveAttempt();
+
+                if (payment.PaymentMethodId != PaymentMethod.Online) return InactiveAttempt();
+                return payment.PaymentProviderId switch
                 {
-                    result.Status = ResultStatusEnum.NotFound;
-                    result.Message = _sharedlocalizer["PaymentNotFound"];
-                    Console.WriteLine("[Payment not found]");
-                    return result;
-                }
+                    PaymentProvider.PayPal => await VerifyPayPalAsync(payment, userId),
+                    // Never guess the provider for legacy rows without a recorded method.
+                    PaymentProvider.Zarinpal => await VerifyZarinpalAsync(payment, confirmOrderRequest.Authority),
+                    _ => InactiveAttempt()
+                };
+            }
+            catch (Exception)
+            {
+                return new() { Status = ResultStatusEnum.ExceptionThrowed, Message = _sharedlocalizer["PaymentVerificationFailed"] };
+            }
+        }
 
-                if (payment.Purpose != expectedPurpose)
-                {
-                    result.Status = ResultStatusEnum.NotFound;
-                    result.Message = _sharedlocalizer["PaymentNotFound"];
-                    Console.WriteLine($"[Payment purpose mismatch] expected={expectedPurpose} actual={payment.Purpose}");
-                    return result;
-                }
+        // Unrelated purchases and other customers' payments must look like missing attempts.
+        private Task<PaymentRow?> FindAttemptAsync(string authority, PaymentPurpose purpose, int? userId) =>
+            _queryRepository.Table<PaymentRow>().FirstOrDefaultAsync(p =>
+                p.TransactionTrackingCode == authority && p.Purpose == purpose &&
+                (!userId.HasValue || p.UserId == userId) && !p.Deleted);
 
-                result.Data = MapVerifyResult(payment);
+        private Result<VerifyPaymentResultModel> InactiveAttempt() =>
+            new() { Status = ResultStatusEnum.Failed, Message = _sharedlocalizer["PaymentAttemptInactive"] };
 
-                // Idempotent: already paid
-                if (payment.Status == PaymentStatus.Paid)
-                {
-                    return result;
-                }
+        private async Task<Result<VerifyPaymentResultModel>> VerifyZarinpalAsync(PaymentRow payment, string authority)
+        {
+            // The order workflow also needs the payment ID when Zarinpal rejects verification.
+            var result = new Result<VerifyPaymentResultModel> { Data = MapVerifyResult(payment) };
+            if (payment.Status == PaymentStatus.Paid) return result;
 
-                Console.WriteLine($"[payment.Amount, confirmOrderRequest.Authority]" + (int)payment.Amount + "----" + confirmOrderRequest.Authority);
-
-                // becarefull the verify based on IRR
-                var verifyPaymentRequest = await _zarinpalClientService.VerifyPaymentAsync((int)(payment.Amount), confirmOrderRequest.Authority);
-
-                Console.WriteLine($"[verifyPaymentRequest.Succeeded]" + verifyPaymentRequest.Succeeded);
-                Console.WriteLine($"[verifyPaymentRequest.Status]" + verifyPaymentRequest.Status);
-                Console.WriteLine($"[verifyPaymentRequest.Message]" + verifyPaymentRequest.Message);
-                Console.WriteLine($"[verifyPaymentRequest.StatusDescription]" + verifyPaymentRequest.StatusDescription);
-
-
-                if (verifyPaymentRequest.Succeeded == false)
+            try
+            {
+                var verified = await _zarinpalClientService.VerifyPaymentAsync((int)payment.Amount, authority);
+                if (!verified.Succeeded)
                 {
                     payment.Status = PaymentStatus.Failed;
-
-                    _commandRepository.Update(payment);
-                    await _commandRepository.SaveChangesAsync();
-
-                    result.Errors = verifyPaymentRequest.Errors;
-                    result.Message = verifyPaymentRequest.Message;
-                    result.Status = verifyPaymentRequest.Status;
+                    await SavePaymentAsync(payment);
+                    result.Errors = verified.Errors;
+                    result.Message = verified.Message;
+                    result.Status = verified.Status;
                     return result;
                 }
 
-
-                Console.WriteLine($"[verifyPaymentRequest.Data.data.ref_id]" + verifyPaymentRequest.Data.data.ref_id);
-                Console.WriteLine($"[verifyPaymentRequest.Data.data.card_hash]" + verifyPaymentRequest.Data.data.card_hash);
-                Console.WriteLine($"[verifyPaymentRequest.Data.data.card_pan]" + verifyPaymentRequest.Data.data.card_pan);
-
-                payment.PaymentTrackingCode = verifyPaymentRequest.Data.data.ref_id.ToString();
-                payment.CardNumber = verifyPaymentRequest.Data.data.card_hash ?? string.Empty;
-                payment.MaskedCreditCardNumber = verifyPaymentRequest.Data.data.card_pan ?? string.Empty;
-                payment.PaymentDateUtc = DateTime.UtcNow;
-                payment.Status = PaymentStatus.Paid;
-
-                _commandRepository.Update(payment);
-                await _commandRepository.SaveChangesAsync();
-
-                result.Data = MapVerifyResult(payment);
-                return result;
+                var receipt = verified.Data.data;
+                payment.CardNumber = receipt.card_hash ?? string.Empty;
+                payment.MaskedCreditCardNumber = receipt.card_pan ?? string.Empty;
+                return await MarkPaidAsync(payment, receipt.ref_id.ToString());
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                result.Message = e.Message;
                 result.Status = ResultStatusEnum.ExceptionThrowed;
+                result.Message = _sharedlocalizer["ZarinpalVerificationFailed"];
                 return result;
             }
         }
 
-        private static VerifyPaymentResultModel MapVerifyResult(Ecommerce.Core.Domain.Payment payment) => new()
+        private async Task<Result<VerifyPaymentResultModel>> VerifyPayPalAsync(PaymentRow payment, int? userId)
+        {
+            var failure = new Result<VerifyPaymentResultModel>
+            {
+                Status = ResultStatusEnum.Failed, Message = _sharedlocalizer["PayPalPaymentUnconfirmed"]
+            };
+            var expected = await ExpectedPayPalPaymentAsync(payment, userId);
+            if (expected == null) return failure;
+            if (payment.Status == PaymentStatus.Paid) return new() { Data = MapVerifyResult(payment) };
+
+            try
+            {
+                var receipt = await ReconcileOrCaptureAsync(payment, expected);
+                if (string.IsNullOrWhiteSpace(receipt)) return failure;
+                return await MarkPaidAsync(payment, receipt);
+            }
+            catch (PayPalDeclinedException)
+            {
+                await RecordDeclineAsync(payment.Id);
+                failure.Message = _sharedlocalizer["PayPalPaymentDeclined"];
+                return failure;
+            }
+            catch (Exception)
+            {
+                // An uncertain capture must remain available for reconciliation after a timeout.
+                return failure;
+            }
+        }
+
+        // Validate ownership and the order's current attempt before returning even a cached receipt.
+        private async Task<OrderRow?> FindPayPalOrderAsync(PaymentRow payment, int? userId)
+        {
+            if (userId != payment.UserId || payment.Purpose != PaymentPurpose.Order ||
+                payment.OrderId is not int orderId || payment.Amount <= 0) return null;
+
+            var order = await _queryRepository.Table<OrderRow>().AsNoTracking()
+                .SingleOrDefaultAsync(o => o.Id == orderId && o.UserId == userId && !o.Deleted);
+            if (order == null || order.PaymentMethodId != PaymentMethod.Online || order.PaymentProviderId != PaymentProvider.PayPal || order.PaymentId != payment.Id ||
+                order.FinalPrice - order.StoreCreditAmount != payment.Amount) return null;
+
+            return order;
+        }
+
+        // Rebuild the original reference and currency from the owner's purchase, even after a gateway switch.
+        private async Task<PayPalPayment?> ExpectedPayPalPaymentAsync(PaymentRow payment, int? userId)
+        {
+            if (payment.UserId != userId || payment.Amount <= 0) return null;
+            var target = new PaymentTarget(payment.Purpose, payment.OrderId, payment.CreditTopUpId, payment.GiftCardPurchaseId);
+            if (target.Reference is not { } reference) return null;
+            var paid = payment.Status == PaymentStatus.Paid;
+            CurrencyType? unit;
+            switch (payment.Purpose)
+            {
+                case PaymentPurpose.Order:
+                    var order = await FindPayPalOrderAsync(payment, userId);
+                    if (order == null || (!paid && (order.OrderStatusId != OrderStatus.Pending ||
+                        order.PaymentStatusId != PaymentStatus.Pending))) return null;
+                    unit = order.UserCurrencyType;
+                    break;
+                case PaymentPurpose.CreditTopUp:
+                    unit = await _queryRepository.Table<CreditTopUp>()
+                        .Where(t => t.Id == payment.CreditTopUpId && t.UserId == userId && t.PaymentId == payment.Id &&
+                            t.Amount == payment.Amount && (paid || t.PaymentStatusId == PaymentStatus.Pending))
+                        .Select(t => (CurrencyType?)t.CurrencyType).SingleOrDefaultAsync();
+                    break;
+                case PaymentPurpose.GiftCardPurchase:
+                    unit = await _queryRepository.Table<GiftCardPurchase>()
+                        .Where(g => g.Id == payment.GiftCardPurchaseId && g.UserId == userId && g.PaymentId == payment.Id &&
+                            g.Amount == payment.Amount && (paid || g.PaymentStatusId == PaymentStatus.Pending))
+                        .Select(g => (CurrencyType?)g.CurrencyType).SingleOrDefaultAsync();
+                    break;
+                default:
+                    return null;
+            }
+
+            var currency = unit switch
+            {
+                CurrencyType.Dollar => "USD",
+                CurrencyType.Euro => "EUR",
+                _ => null
+            };
+            return currency == null ? null :
+                new PayPalPayment(payment.TransactionTrackingCode!, reference, payment.Amount, currency);
+        }
+
+        private async Task<string?> ReconcileOrCaptureAsync(PaymentRow payment, PayPalPayment expected)
+        {
+            // A prior capture may have completed even if Hydra never received the response.
+            var receipt = await _paypal.GetCompletedCaptureAsync(expected);
+            if (payment.Status == PaymentStatus.Pending && !await ClaimCaptureAsync(payment.Id)) return null;
+            return receipt ?? await _paypal.CaptureOrderAsync(expected);
+        }
+
+        // Compete atomically with cancellation before sending a capture request.
+        private async Task<bool> ClaimCaptureAsync(int paymentId)
+        {
+            var claimed = await _queryRepository.Table<PaymentRow>()
+                .Where(p => p.Id == paymentId && !p.Deleted && p.Status == PaymentStatus.Pending)
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.Status, PaymentStatus.CapturePending));
+            return claimed == 1;
+        }
+
+        // A definitive decline allows a new attempt, but cannot downgrade a completed payment.
+        private Task RecordDeclineAsync(int paymentId) =>
+            _queryRepository.Table<PaymentRow>()
+                .Where(p => p.Id == paymentId &&
+                    (p.Status == PaymentStatus.CapturePending || p.Status == PaymentStatus.Pending))
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.Status, PaymentStatus.Failed));
+
+        // Record the receipt and settlement time together only after gateway verification.
+        private async Task<Result<VerifyPaymentResultModel>> MarkPaidAsync(PaymentRow payment, string receipt)
+        {
+            payment.PaymentTrackingCode = receipt;
+            payment.PaymentDateUtc = DateTime.UtcNow;
+            payment.Status = PaymentStatus.Paid;
+            await SavePaymentAsync(payment);
+            return new() { Data = MapVerifyResult(payment) };
+        }
+
+        private async Task SavePaymentAsync(PaymentRow payment)
+        {
+            _commandRepository.Update(payment);
+            await _commandRepository.SaveChangesAsync();
+        }
+
+        private static VerifyPaymentResultModel MapVerifyResult(PaymentRow payment) => new()
         {
             PaymentId = payment.Id,
             Purpose = payment.Purpose,
@@ -295,7 +428,8 @@ namespace Hydra.Payment.Api.Services
                     TransactionTrackingCode = payment.TransactionTrackingCode,
                     PaymentTrackingCode = payment.PaymentTrackingCode,
                     PaymentDateUtc = payment.PaymentDateUtc,
-                    PaymentTypeId = payment.PaymentTypeId,
+                    PaymentMethodId = payment.PaymentMethodId,
+                    PaymentProviderId = payment.PaymentProviderId,
                     Status = payment.Status,
                     Deleted = payment.Deleted,
                     CreatedOnUtc = payment.CreatedOnUtc,
@@ -322,7 +456,8 @@ namespace Hydra.Payment.Api.Services
                     TransactionTrackingCode = p.TransactionTrackingCode,
                     PaymentTrackingCode = p.PaymentTrackingCode,
                     PaymentDateUtc = p.PaymentDateUtc,
-                    PaymentTypeId = p.PaymentTypeId,
+                    PaymentMethodId = p.PaymentMethodId,
+                    PaymentProviderId = p.PaymentProviderId,
                     Status = p.Status,
                     CardName = p.CardName,
                     CardNumber = p.MaskedCreditCardNumber,
@@ -363,7 +498,8 @@ namespace Hydra.Payment.Api.Services
                                   TransactionTrackingCode = payment.TransactionTrackingCode,
                                   PaymentTrackingCode = payment.PaymentTrackingCode,
                                   PaymentDateUtc = payment.PaymentDateUtc,
-                                  PaymentTypeId = payment.PaymentTypeId,
+                                  PaymentMethodId = payment.PaymentMethodId,
+                                  PaymentProviderId = payment.PaymentProviderId,
                                   Status = payment.Status,
                                   Deleted = payment.Deleted,
                                   CreatedOnUtc = payment.CreatedOnUtc,
@@ -403,7 +539,8 @@ namespace Hydra.Payment.Api.Services
                 TransactionTrackingCode = payment.TransactionTrackingCode,
                 PaymentTrackingCode = payment.PaymentTrackingCode,
                 PaymentDateUtc = payment.PaymentDateUtc,
-                PaymentTypeId = payment.PaymentTypeId,
+                PaymentMethodId = payment.PaymentMethodId,
+                PaymentProviderId = payment.PaymentProviderId,
                 Status = payment.Status,
                 Deleted = payment.Deleted,
                 CreatedOnUtc = payment.CreatedOnUtc,
@@ -449,7 +586,8 @@ namespace Hydra.Payment.Api.Services
                 TransactionTrackingCode = payment.TransactionTrackingCode,
                 PaymentTrackingCode = payment.PaymentTrackingCode,
                 PaymentDateUtc = payment.PaymentDateUtc,
-                PaymentTypeId = payment.PaymentTypeId,
+                PaymentMethodId = payment.PaymentMethodId,
+                PaymentProviderId = payment.PaymentProviderId,
                 Status = payment.Status,
                 CardName = payment.CardName,
                 CardNumber = payment.CardNumber
@@ -487,7 +625,8 @@ namespace Hydra.Payment.Api.Services
                     TransactionTrackingCode = paymentModel.TransactionTrackingCode,
                     PaymentTrackingCode = paymentModel.PaymentTrackingCode,
                     PaymentDateUtc = paymentModel.PaymentDateUtc,
-                    PaymentTypeId = paymentModel.PaymentTypeId,
+                    PaymentMethodId = paymentModel.PaymentMethodId,
+                    PaymentProviderId = paymentModel.PaymentProviderId,
                     Status = paymentModel.Status,
                     Deleted = paymentModel.Deleted,
                     CreatedOnUtc = paymentModel.CreatedOnUtc,
@@ -551,7 +690,7 @@ namespace Hydra.Payment.Api.Services
                 payment.TransactionTrackingCode = paymentModel.TransactionTrackingCode;
                 payment.PaymentTrackingCode = paymentModel.PaymentTrackingCode;
                 payment.PaymentDateUtc = paymentModel.PaymentDateUtc;
-                payment.PaymentTypeId = paymentModel.PaymentTypeId;
+                // The original method and provider are immutable after the attempt is created.
                 payment.Status = paymentModel.Status;
                 payment.Deleted = paymentModel.Deleted;
                 payment.CreatedOnUtc = paymentModel.CreatedOnUtc;

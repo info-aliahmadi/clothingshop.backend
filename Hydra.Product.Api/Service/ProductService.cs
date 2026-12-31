@@ -1,3 +1,4 @@
+using Hydra.Kernel.Setting.Interface;
 using EFCoreSecondLevelCacheInterceptor;
 using Hydra.Common.Core.Interfaces;
 using Hydra.Ecommerce.Core.Domain;
@@ -24,7 +25,10 @@ namespace Hydra.Product.Api.Services
 
         private readonly string _groupingKey;
 
+        private readonly IShopSettingService _shop;
+
         public ProductService(
+            IShopSettingService shop,
             Hydra.Ecommerce.Core.CatalogGrouping grouping,
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
@@ -33,6 +37,7 @@ namespace Hydra.Product.Api.Services
         {
             _groupingKey = grouping.Key;
             _sharedlocalizer = sharedlocalizer;
+            _shop = shop;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
             _serviceScopeFactory = serviceScopeFactory;
@@ -107,6 +112,8 @@ namespace Hydra.Product.Api.Services
                         ProductTags = product.ProductProductTags.Select(x => x.ProductTag).Select(cat => cat.Name).ToList(),
                         Variants = product.ProductVariants.Select(v => new ProductVariantDisplayModel()
                         {
+                            // Keep currency on each projected variant when clients cache it separately from its product.
+                            CurrencyType = v.Product.CurrencyType,
                             Id = v.Id,
                             SKU = v.SKU,
                             ProductId = v.ProductId,
@@ -196,8 +203,10 @@ namespace Hydra.Product.Api.Services
 
                 if (attributeKeys.Count > 0)
                 {
+                    var filterable = _queryRepository.Table<ProductAttributeType>()
+                        .Where(t => t.IsEnabled && t.Filterable).Select(t => t.Id);
                     var selected = await _queryRepository.Table<ProductAttribute>()
-                        .Where(a => attributeKeys.Contains(a.Key))
+                        .Where(a => attributeKeys.Contains(a.Key) && filterable.Contains(a.AttributeType))
                         .Select(a => new { a.Key, a.AttributeType })
                         .ToListAsync();
 
@@ -393,6 +402,7 @@ namespace Hydra.Product.Api.Services
                         ProductTags = x.Product.ProductProductTags.Select(x => x.ProductTag).Select(cat => cat.Name).ToList(),
                         Variants = x.Product.ProductVariants.Select(v => new ProductVariantDisplayModel()
                         {
+                            CurrencyType = v.Product.CurrencyType,
                             Id = v.Id,
                             SKU = v.SKU,
                             ProductId = v.ProductId,
@@ -405,7 +415,10 @@ namespace Hydra.Product.Api.Services
                                 StockQuantity = v.ProductInventory.StockQuantity,
                                 ReservedQuantity = v.ProductInventory.ReservedQuantity
                             } : null,
-                            ProductAttributes = v.VariantAttributes.Select(variant => new ProductAttributeDisplayModel(variant.Attribute)).ToList(),
+                            ProductAttributes = v.VariantAttributes.Select(variant => new ProductAttributeDisplayModel(variant.Attribute)
+                    {
+                        ImagePreview = new FileStorage.Core.Models.FileUploadModel(variant.Attribute.ImagePreview)
+                    }).ToList(),
                         }).ToList()
                     }).Take(4).ToList()
                 })
@@ -478,6 +491,7 @@ namespace Hydra.Product.Api.Services
                 ProductTags = product.ProductProductTags.Select(x => x.ProductTag).Select(cat => cat.Name).ToList(),
                 Variants = product.ProductVariants.Select(v => new ProductVariantDisplayModel()
                 {
+                    CurrencyType = v.Product.CurrencyType,
                     Id = v.Id,
                     SKU = v.SKU,
                     ProductId = v.ProductId,
@@ -490,7 +504,10 @@ namespace Hydra.Product.Api.Services
                         StockQuantity = v.ProductInventory.StockQuantity,
                         ReservedQuantity = v.ProductInventory.ReservedQuantity
                     } : null,
-                    ProductAttributes = v.VariantAttributes.Select(variant => new ProductAttributeDisplayModel(variant.Attribute)).ToList(),
+                    ProductAttributes = v.VariantAttributes.Select(variant => new ProductAttributeDisplayModel(variant.Attribute)
+                    {
+                        ImagePreview = new FileStorage.Core.Models.FileUploadModel(variant.Attribute.ImagePreview)
+                    }).ToList(),
                 }).ToList(),
             };
             result.Data = productModel;
@@ -1084,7 +1101,10 @@ namespace Hydra.Product.Api.Services
         {
             var result = new Result<ProductModel>();
 
-            var validationErrors = ValidateProductModel(productModel);
+            // Only omitted values on new products inherit shop defaults.
+            if (productModel.CurrencyType == 0) productModel.CurrencyType = _shop.Current.Unit;
+            if (productModel.MeasureType == 0) productModel.MeasureType = _shop.Current.DefaultMeasure;
+            var validationErrors = await ValidateProductModel(productModel);
             if (validationErrors.Count > 0)
             {
                 result.Status = ResultStatusEnum.InvalidValidation;
@@ -1276,7 +1296,7 @@ namespace Hydra.Product.Api.Services
             var result = new Result<ProductModel>();
             try
             {
-                var validationErrors = ValidateProductModel(productModel);
+                var validationErrors = await ValidateProductModel(productModel);
                 if (validationErrors.Count > 0)
                 {
                     result.Status = ResultStatusEnum.InvalidValidation;
@@ -1340,6 +1360,17 @@ namespace Hydra.Product.Api.Services
                     }
 
                     var currentDateTime = DateTime.UtcNow;
+
+                    // Reject stale edits that would silently relabel all variant prices.
+                    if (product.CurrencyType != productModel.CurrencyType &&
+                        (productModel.RepricedFrom != product.CurrencyType || productModel.CurrencyType != _shop.Current.Unit ||
+                         productModel.Variants.Any(v => v.SellPrice <= 0)))
+                    {
+                        await transaction.RollbackAsync();
+                        result.Status = ResultStatusEnum.InvalidValidation;
+                        result.Message = _sharedlocalizer["CurrencyRepriceRequired"];
+                        return result;
+                    }
 
                     product.UpdateUserId = productModel.UpdateUserId;
                     product.UpdatedOnUtc = currentDateTime;
@@ -1720,7 +1751,7 @@ namespace Hydra.Product.Api.Services
             }
         }
 
-        private List<Error> ValidateProductModel(ProductModel productModel)
+        private async Task<List<Error>> ValidateProductModel(ProductModel productModel)
         {
             var errors = new List<Error>();
 
@@ -1744,6 +1775,10 @@ namespace Hydra.Product.Api.Services
 
             if (!productModel.Variants.Any())
                 errors.Add(new Error(nameof(productModel.Variants), "At least one variant is required."));
+
+            if (!await VariantRules.ValidAsync(_queryRepository,
+                productModel.Variants.Select(v => v.ProductAttributes.Select(a => a.Id))))
+                errors.Add(new Error(nameof(productModel.Variants), "Use one enabled variant value per type."));
 
             var seenVariantAttributeSets = new HashSet<string>();
 

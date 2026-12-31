@@ -7,6 +7,10 @@ public class ApiClient : IApiClient
 {
     private readonly HttpClient _httpClient;
 
+    // Preserve the status and error body for APIs with provider-specific failures.
+    public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default) =>
+        _httpClient.SendAsync(request, cancellationToken);
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = false

@@ -401,3 +401,4 @@ App_Data/
 !/Hydra.Web/appsettings.example.json
 !/Hydra.Web/images/clothshop.png
 /Hydra.Web/images/avatar/
+/Hydra.Web/appsettings.Production.json

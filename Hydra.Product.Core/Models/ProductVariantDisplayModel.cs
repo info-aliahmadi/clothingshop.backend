@@ -5,12 +5,16 @@ namespace Hydra.Product.Core.Models
 {
     public class ProductVariantDisplayModel
     {
+        /// <summary>Currency inherited from the product for standalone cart and variant prices.</summary>
+        public Hydra.Kernel.Enums.CurrencyType CurrencyType { get; set; }
+
         public ProductVariantDisplayModel()
         {
             
         }
         public ProductVariantDisplayModel(ProductVariant productVariant)
         {
+            CurrencyType = productVariant.Product?.CurrencyType ?? default;
             Id = productVariant.Id;
             SKU = productVariant.SKU;
             ProductId = productVariant.ProductId;

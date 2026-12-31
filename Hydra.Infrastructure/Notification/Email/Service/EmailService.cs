@@ -1,4 +1,5 @@
-﻿using Hydra.Infrastructure.Notification.Email.Interface;
+﻿using Hydra.Kernel.Setting.Interface;
+using Hydra.Infrastructure.Notification.Email.Interface;
 using Hydra.Infrastructure.Notification.Email.Models;
 using Hydra.Infrastructure.Notification.Email.Setting;
 using Hydra.Kernel.GeneralModels;
@@ -17,36 +18,43 @@ namespace Hydra.Infrastructure.Notification.Email.Service
 {
     public class EmailService : IEmailService
     {
-        private readonly IEmailSetting _emailSetting;
+        private readonly ISmtpSettingService _smtp;
+        private readonly IImapSettingService _imap;
         private readonly IConfiguration _configuration;
         private readonly ILogger<EmailService> _logger;
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
 
-        public EmailService(IEmailSetting emailSetting,
+        private readonly IShopSettingService _shop;
+
+        public EmailService(IShopSettingService shop, ISmtpSettingService smtp, IImapSettingService imap,
             IConfiguration configuration,
             ILogger<EmailService> logger,
             IStringLocalizer<SharedResource> sharedlocalizer)
         {
             _sharedlocalizer = sharedlocalizer;
-            _emailSetting = emailSetting;
+            _shop = shop;
+            _smtp = smtp;
+            _imap = imap;
             _configuration = configuration;
             _logger = logger;
         }
         public bool IsEnabled()
         {
-            return _emailSetting.IsEnabled;
+            return _smtp.Current.IsEnabled;
         }
 
         public List<EmailMessage> ReceiveEmail()
         {
+            var incoming = _imap.Current;
+            if (!incoming.IsEnabled) return [];
             using (var client = new ImapClient())
             {
                 try
                 {
 
-                    client.Connect(_emailSetting.ImapServer, _emailSetting.ImapPort, SecureSocketOptions.SslOnConnect);
+                    client.Connect(incoming.Server, incoming.Port, Enum.Parse<SecureSocketOptions>(incoming.Security));
                     // Authenticate with the server
-                    client.Authenticate(_emailSetting.ImapUsername, _emailSetting.ImapPassword);
+                    client.Authenticate(incoming.Username, incoming.Password);
 
                     // Select the INBOX folder
                     client.Inbox.Open(FolderAccess.ReadWrite);
@@ -58,7 +66,6 @@ namespace Hydra.Infrastructure.Notification.Email.Service
                     {
                         var message = client.Inbox.GetMessage(uid);
 
-                        _logger.LogWarning("[EMAIL]: Subject : <<<<" + message.Subject + ">>>> HtmlBody:<<<<" + message.HtmlBody + ">>>> message.TextBody : <<<<" + message.TextBody + ">>>>");
                         var emailMessage = new EmailMessage
                         {
                             UID = uid.ToString(),
@@ -80,10 +87,9 @@ namespace Hydra.Infrastructure.Notification.Email.Service
 
                     return emails;
                 }
-                catch (Exception e)
+                catch (Exception)
                 {
-                    string inform = "Load Emails : " + e.Message + " | " + e.InnerException.Message;
-                    _logger.LogWarning(inform);
+                    _logger.LogWarning("IMAP retrieval failed");
                     throw;
                 }
 
@@ -96,6 +102,10 @@ namespace Hydra.Infrastructure.Notification.Email.Service
         /// <param name="emailMessage"></param>
         public Result<bool> Send(EmailMessage emailMessage)
         {
+            // One consistent snapshot per delivery, including background jobs.
+            var outgoing = _smtp.Current;
+            if (!outgoing.IsEnabled)
+                return new Result<bool> { Status = ResultStatusEnum.Failed, Message = _sharedlocalizer["NotificationDisabled"] };
             var result = new Result<bool>();
             try
             {
@@ -106,7 +116,7 @@ namespace Hydra.Infrastructure.Notification.Email.Service
                 var fromAddresses = emailMessage.FromAddresses;
                 if (fromAddresses == null || fromAddresses.Count == 0)
                 {
-                    if (string.IsNullOrWhiteSpace(_emailSetting.SmtpUsername))
+                    if (string.IsNullOrWhiteSpace(outgoing.Username))
                     {
                         result.Status = ResultStatusEnum.Failed;
                         result.Message = _sharedlocalizer["NoSenderSpecified"];
@@ -118,8 +128,8 @@ namespace Hydra.Infrastructure.Notification.Email.Service
                     [
                         new EmailAddress
                         {
-                            Address = _emailSetting.SmtpUsername,
-                            Name = _emailSetting.SmtpUsername
+                            Address = outgoing.Username,
+                            Name = outgoing.Username
                         }
                     ];
                 }
@@ -137,7 +147,7 @@ namespace Hydra.Infrastructure.Notification.Email.Service
                 if (!EmailLayoutTemplate.IsAlreadyWrapped(htmlBody))
                 {
                     htmlBody = EmailLayoutTemplate.Wrap(
-                        htmlBody,
+                        _shop.Current, htmlBody,
                         emailMessage.Subject,
                         frontUrl,
                         _sharedlocalizer["EmailFooterRights"].Value);
@@ -162,13 +172,13 @@ namespace Hydra.Infrastructure.Notification.Email.Service
                 using (var emailClient = new SmtpClient())
                 {
                     //The last parameter here is to use SSL (Which you should!)
-                    emailClient.Connect(_emailSetting.SmtpServer, _emailSetting.SmtpPort, SecureSocketOptions.StartTls);
+                    emailClient.Connect(outgoing.Server, outgoing.Port, Enum.Parse<SecureSocketOptions>(outgoing.Security));
 
                     _logger.LogWarning("[SEND EMAIL]: emailClient.Connected");
                     //Remove any OAuth functionality as we won't be using it. 
                     //emailClient.AuthenticationMechanisms.Remove("XOAUTH2");
 
-                    emailClient.Authenticate(_emailSetting.SmtpUsername, _emailSetting.SmtpPassword);
+                    emailClient.Authenticate(outgoing.Username, outgoing.Password);
                     _logger.LogWarning("[SEND EMAIL]: emailClient.Authenticate");
 
                     emailClient.Send(message);
@@ -181,12 +191,11 @@ namespace Hydra.Infrastructure.Notification.Email.Service
                 return result;
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.LogWarning("[SEND EMAIL]: [ERROR]:" + ex.Message + " | " + ex.InnerException);
+                _logger.LogWarning("SMTP delivery failed");
                 result.Status = ResultStatusEnum.ExceptionThrowed;
-                result.Message = ex.Message;
-                result.Errors.Add(new Error() { Description = ex.Message });
+                result.Message = _sharedlocalizer["SmtpOperationFailed"];
                 return result;
             }
         }

@@ -26,6 +26,8 @@ namespace Hydra.Order.Core.Models.Credit
 
     public class CreditWithdrawalRequestModel
     {
+        // Manual bank withdrawals are restricted to Toman at creation.
+        public Hydra.Kernel.Enums.CurrencyType CurrencyType => Hydra.Kernel.Enums.CurrencyType.Toman;
         public int Id { get; set; }
         public int UserId { get; set; }
         public string? UserName { get; set; }
@@ -57,6 +59,7 @@ namespace Hydra.Order.Core.Models.Credit
 
     public class AdminUserPaymentAccountModel
     {
+        public Hydra.Kernel.Enums.CurrencyType CurrencyType { get; set; }
         public PaymentPurpose Purpose { get; set; }
         public int Id { get; set; }
         public int? OrderId { get; set; }

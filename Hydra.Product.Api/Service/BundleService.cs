@@ -108,6 +108,8 @@ namespace Hydra.Product.Api.Services
                                       ProductTags = pb.Product.ProductProductTags.Select(x => x.ProductTag).Select(cat => cat.Name).ToList(),
                                       Variants = pb.Product.ProductVariants.Select(v => new ProductVariantDisplayModel()
                                       {
+                                          // Bundle items use the same standalone variant price contract as catalog items.
+                                          CurrencyType = v.Product.CurrencyType,
                                           Id = v.Id,
                                           SKU = v.SKU,
                                           ProductId = v.ProductId,

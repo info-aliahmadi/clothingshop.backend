@@ -1,3 +1,6 @@
+using Hydra.Infrastructure.Setting;
+using Hydra.Product.Core.Interfaces.Settings;
+using Hydra.Product.Api.Services.Settings;
 using Hydra.Ecommerce.Core.Constants;
 using Hydra.Infrastructure.ModuleExtension;
 using Hydra.Infrastructure.Security.Extension;
@@ -17,6 +20,7 @@ namespace Hydra.Product.Api.Endpoints
         public IServiceCollection RegisterModules(IServiceCollection services, IConfiguration configuration)
         {
             services.AddSingleton(Hydra.Ecommerce.Core.CatalogGrouping.Parse(configuration["Catalog:GroupingAttribute"]));
+            services.AddFeatureSetting<IProductReviewSettingService, ProductReviewSettingService>();
             services.AddScoped<ICategoryService, CategoryService>();
             services.AddScoped<IManufacturerService, ManufacturerService>();
             services.AddScoped<IProductService, ProductService>();

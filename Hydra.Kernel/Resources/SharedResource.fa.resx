@@ -290,7 +290,7 @@
     <value>مبلغ نهایی</value>
   </data>
   <data name="InvoiceThankYou" xml:space="preserve">
-    <value>از خرید شما در کلات‌شاپ سپاسگزاریم</value>
+    <value>از خرید شما در {0} سپاسگزاریم</value>
   </data>
   <data name="InvoicePage" xml:space="preserve">
     <value>صفحه</value>
@@ -334,10 +334,10 @@
   <data name="PaymentStatus_Voided" xml:space="preserve">
     <value>باطل شده</value>
   </data>
-  <data name="PaymentMethod_CreditCard" xml:space="preserve">
-    <value>کارت اعتباری</value>
+  <data name="PaymentMethod_Online" xml:space="preserve">
+    <value>پرداخت آنلاین</value>
   </data>
-  <data name="PaymentMethod_PayPal" xml:space="preserve">
+  <data name="PaymentProvider_PayPal" xml:space="preserve">
     <value>پی‌پال</value>
   </data>
   <data name="PaymentMethod_BankTransfer" xml:space="preserve">
@@ -1192,4 +1192,94 @@
   <data name="AdminMessageTypePrivate" xml:space="preserve">
     <value>خصوصی</value>
   </data>
+  <!-- Checkout, payment verification and wallet funding -->
+  <data name="OnlinePaymentsUnavailable" xml:space="preserve">
+    <value>پرداخت آنلاین در حال حاضر در دسترس نیست.</value>
+  </data>
+  <data name="PaymentAlreadyProcessed" xml:space="preserve">
+    <value>این پرداخت قبلاً پردازش شده است. فهرست خریدهای خود را به‌روزرسانی کنید.</value>
+  </data>
+  <data name="GiftCardCurrencyMismatch" xml:space="preserve">
+    <value>واحد پول کارت هدیه با واحد پول فروشگاه یکسان نیست.</value>
+  </data>
+  <data name="WithdrawalRequiresToman" xml:space="preserve">
+    <value>برداشت وجه فقط از کیف پول تومانی امکان‌پذیر است.</value>
+  </data>
+  <data name="CheckoutPaymentSettingsChanged" xml:space="preserve">
+    <value>تنظیمات پرداخت تغییر کرده یا در دسترس نیست. صفحه تسویه‌حساب را دوباره بارگذاری کنید.</value>
+  </data>
+  <data name="ProductCurrencyMismatch" xml:space="preserve">
+    <value>واحد پول محصول با واحد پول پرداخت یکسان نیست.</value>
+  </data>
+  <data name="OriginalGatewayUnavailable" xml:space="preserve">
+    <value>درگاه یا واحد پول اولیه این پرداخت دیگر در دسترس نیست.</value>
+  </data>
+  <data name="PaymentPreparationFailed" xml:space="preserve">
+    <value>آماده‌سازی پرداخت انجام نشد. لطفاً دوباره تلاش کنید.</value>
+  </data>
+  <data name="PaymentReferenceRequired" xml:space="preserve">
+    <value>شناسه مرجع برای این پرداخت الزامی است.</value>
+  </data>
+  <data name="PaymentMethodUnavailable" xml:space="preserve">
+    <value>این روش پرداخت برای این خرید در دسترس نیست.</value>
+  </data>
+  <data name="PaymentAttemptInactive" xml:space="preserve">
+    <value>این درخواست پرداخت دیگر فعال نیست.</value>
+  </data>
+  <data name="PayPalPaymentUnconfirmed" xml:space="preserve">
+    <value>پرداخت از طریق پی‌پال هنوز تأیید نشده است.</value>
+  </data>
+  <data name="PayPalPaymentDeclined" xml:space="preserve">
+    <value>پی‌پال این پرداخت را رد کرد. از کارت یا حساب دیگری استفاده کنید.</value>
+  </data>
+  <data name="ZarinpalNotConfigured" xml:space="preserve">
+    <value>درگاه زرین‌پال پیکربندی نشده است.</value>
+  </data>
+  <data name="ZarinpalCreationFailed" xml:space="preserve">
+    <value>ایجاد درخواست پرداخت در زرین‌پال امکان‌پذیر نیست.</value>
+  </data>
+  <data name="ZarinpalVerificationFailed" xml:space="preserve">
+    <value>تأیید پرداخت زرین‌پال امکان‌پذیر نیست.</value>
+  </data>
+  <data name="PaymentVerificationFailed" xml:space="preserve">
+    <value>تأیید این پرداخت امکان‌پذیر نیست.</value>
+  </data>
+  <data name="PaymentReconciliationRequired" xml:space="preserve">
+    <value>پیش از تلاش دوباره یا لغو سفارش، وضعیت پرداخت قبلی را بررسی کنید.</value>
+  </data>
+  <data name="ShippingUnavailable" xml:space="preserve">
+    <value>ارسال برای این سفارش در دسترس نیست. صفحه تسویه‌حساب را دوباره بارگذاری کنید یا با فروشگاه تماس بگیرید.</value>
+  </data>
+  <data name="WalletActionUnavailable" xml:space="preserve"><value>این عملیات کیف پول یا کارت هدیه در دسترس نیست.</value></data>
+  <data name="WalletCreditUnavailable" xml:space="preserve"><value>امکان استفاده از این مبلغ اعتبار کیف پول وجود ندارد.</value></data>
+  <data name="ShippingSettingsChanged" xml:space="preserve"><value>نرخ ارسال تغییر کرده است. صفحه را تازه کنید و مبالغ را بررسی کنید.</value></data>
+  <data name="InvalidShippingSettings" xml:space="preserve"><value>روش ارسال، مبلغ، حد ارسال رایگان و شیوه پرداخت را برای این ارز بررسی کنید.</value></data>
+  <data name="ShippingSettingsSaved" xml:space="preserve"><value>تنظیمات ارسال ذخیره شد.</value></data>
+  <data name="SettingDefaultsInvalid" xml:space="preserve"><value>مقادیر پیش‌فرض {0} نامعتبر است.</value></data>
+  <data name="SettingUnreadable" xml:space="preserve"><value>خواندن {0} ممکن نشد. مقدار ذخیره‌شده حفظ شد.</value></data>
+  <data name="SettingConfigurationOnly" xml:space="preserve"><value>این تنظیم فقط از طریق پیکربندی سرور قابل تغییر است.</value></data>
+  <data name="SettingInvalid" xml:space="preserve"><value>تنظیمات را بررسی و دوباره تلاش کنید.</value></data>
+  <data name="SettingChanged" xml:space="preserve"><value>مدیر دیگری این تنظیم را تغییر داده است. صفحه را تازه کنید و دوباره تلاش کنید.</value></data>
+  <data name="SettingSaved" xml:space="preserve"><value>تنظیمات ذخیره شد.</value></data>
+  <data name="GiftWrapChanged" xml:space="preserve"><value>شرایط بسته‌بندی هدیه تغییر کرده است. پیش از پرداخت سفارش را به‌روزرسانی کنید.</value></data>
+  <data name="NotificationDisabled" xml:space="preserve"><value>این کانال اعلان غیرفعال است.</value></data>
+  <data name="NotificationCredentialRequired" xml:space="preserve"><value>برای تغییر سرور یا حساب، رمز یا توکن جدید وارد کنید.</value></data>
+  <data name="ProbeSmtp" xml:space="preserve"><value>ورود به SMTP تأیید شد. ایمیلی ارسال نشد.</value></data>
+  <data name="ProbeImap" xml:space="preserve"><value>دسترسی فقط خواندنی تأیید شد. پیامی دریافت نشد.</value></data>
+  <data name="ProbeSms" xml:space="preserve"><value>حساب Twilio تأیید شد. پیامکی ارسال نشد.</value></data>
+  <data name="ProbeEmailSent" xml:space="preserve"><value>سرور ایمیل آزمایشی را پذیرفت. صندوق گیرنده را بررسی کنید.</value></data>
+  <data name="ProbeSmsSent" xml:space="preserve"><value>پیامک آزمایشی پذیرفته شد. گوشی گیرنده را بررسی کنید.</value></data>
+  <data name="ProbeSlow" xml:space="preserve"><value>بین بررسی‌های اتصال ۵ ثانیه صبر کنید.</value></data>
+  <data name="ProbeSendSlow" xml:space="preserve"><value>بین ارسال‌های آزمایشی ۳۰ ثانیه صبر کنید.</value></data>
+  <data name="ProbeTimeout" xml:space="preserve"><value>زمان بررسی تمام شد. پیش از ارسال مجدد، تحویل را بررسی کنید.</value></data>
+  <data name="ProbeTls" xml:space="preserve"><value>خطای TLS. سرور، گواهی و حالت امنیتی را بررسی کنید.</value></data>
+  <data name="ProbeLogin" xml:space="preserve"><value>ورود ناموفق بود. اطلاعات حساب و دسترسی را بررسی کنید.</value></data>
+  <data name="ProbeFailed" xml:space="preserve"><value>بررسی ناموفق بود. تنظیمات و اتصال را بررسی کنید. پیش از ارسال مجدد، تحویل را بررسی کنید.</value></data>
+  <data name="ProbeEmailInvalid" xml:space="preserve"><value>برای نام کاربری SMTP و گیرنده، ایمیل معتبر وارد کنید.</value></data>
+  <data name="ProbeSmsInvalid" xml:space="preserve"><value>اطلاعات Twilio را بررسی و شماره‌ها را با + و کد کشور وارد کنید.</value></data>
+  <data name="ProbeRecipient" xml:space="preserve"><value>گیرنده معتبر وارد کنید.</value></data>
+  <data name="PaymentProviderUnavailable" xml:space="preserve"><value>این درگاه در دسترس نیست. ارز فروشگاه و تنظیمات برنامه را بررسی کنید.</value></data>
+  <data name="CurrencyReviewRequired" xml:space="preserve"><value>تغییر ارز را پیش از ذخیره بررسی و تأیید کنید.</value></data>
+  <data name="CurrencyRepriceRequired" xml:space="preserve"><value>قیمت جدید هر تنوع را با ارز فروشگاه وارد کنید.</value></data>
+  <data name="WalletLimitsInvalid" xml:space="preserve"><value>بازه مبلغ، تعداد اعشار، مبالغ پیشنهادی غیرتکراری و مدت اعتبار را بررسی کنید.</value></data>
 </root>

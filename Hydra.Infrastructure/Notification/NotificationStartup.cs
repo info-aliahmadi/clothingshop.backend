@@ -1,3 +1,5 @@
+using Hydra.Infrastructure.Notification.Verification;
+using Hydra.Infrastructure.Setting;
 using Hydra.Infrastructure.Notification.Email.Interface;
 using Hydra.Infrastructure.Notification.Email.Service;
 using Hydra.Infrastructure.Notification.Email.Setting;
@@ -16,13 +18,14 @@ namespace Hydra.Infrastructure.Notification
         public static void AddNotificationConfig(this IServiceCollection services,
             IConfiguration configuration)
         {
-            services.AddSingleton<IEmailSetting>(
-                configuration.GetSection("NotificationSetting:EmailSetting").Get<EmailSetting>()
-                ?? new EmailSetting { IsEnabled = false });
+            services.AddFeatureSetting<ISmtpSettingService, SmtpSettingService>();
+            services.AddFeatureSetting<IImapSettingService, ImapSettingService>();
+            services.AddFeatureSetting<ISmsSettingService, SmsSettingService>();
 
-            services.AddSingleton<ISmsSetting>(
-                configuration.GetSection("NotificationSetting:SmsSetting").Get<SmsSetting>()
-                ?? new SmsSetting { IsEnabled = false });
+            services.AddSingleton<VerificationCooldown>();
+            services.AddScoped<NotificationVerifier>();
+            services.AddHttpClient<INotificationProbe, NotificationProbe>()
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
             services.AddTransient<IEmailService, EmailService>();
             services.AddTransient<ISmsService, SmsService>();

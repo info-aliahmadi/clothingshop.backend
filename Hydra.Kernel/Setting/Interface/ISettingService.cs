@@ -1,54 +1,25 @@
-﻿using Hydra.Kernel.GeneralModels;
+using Hydra.Kernel.GeneralModels;
 using Hydra.Kernel.Setting.Domain;
+using Hydra.Kernel.Setting.Models;
 
-namespace Hydra.Kernel.Setting.Interface
+namespace Hydra.Kernel.Setting.Interface;
+
+public interface ISettingService
 {
-    public interface ISettingService
-    {
+    T Defaults<T>(SettingDefinition<T> definition) where T : class;
+    T Get<T>(SettingDefinition<T> definition) where T : class;
+    Task<T> GetAsync<T>(SettingDefinition<T> definition, CancellationToken token = default) where T : class;
+    SettingSnapshot<T> Read<T>(SettingDefinition<T> definition) where T : class;
+    Task<Result> SaveAsync<T>(SettingDefinition<T> definition, T options, string? revision = null,
+        CancellationToken token = default) where T : class;
+    Task<Result> ResetAsync<T>(SettingDefinition<T> definition, string? revision = null,
+        CancellationToken token = default) where T : class;
 
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="dataGrid"></param>
-        /// <returns></returns>
-        List<SiteSetting> GetAll();
-
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        SiteSetting GetById(int id);
-
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        SiteSetting GetByKey(string key);
-
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="siteSetting"></param>
-        /// <returns></returns>
-        SiteSetting AddOrUpdate(SiteSetting siteSetting);
-
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
-        Result DeleteById(int id);
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <returns></returns>
-        Result DeleteByKey(string key);
-
-    }
+    // Compatibility for scalar CMS, CRM, AI and backup records during their migration.
+    List<SiteSetting> GetAll();
+    SiteSetting? GetById(int id);
+    SiteSetting? GetByKey(string key);
+    SiteSetting AddOrUpdate(SiteSetting siteSetting);
+    Result DeleteById(int id);
+    Result DeleteByKey(string key);
 }

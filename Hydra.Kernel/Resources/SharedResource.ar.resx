@@ -289,7 +289,7 @@
     <value>الإجمالي</value>
   </data>
   <data name="InvoiceThankYou" xml:space="preserve">
-    <value>شكرًا لتسوقك من كلوت شوب</value>
+    <value>شكرًا لتسوقك من {0}</value>
   </data>
   <data name="InvoicePage" xml:space="preserve">
     <value>صفحة</value>
@@ -333,10 +333,10 @@
   <data name="PaymentStatus_Voided" xml:space="preserve">
     <value>ملغى</value>
   </data>
-  <data name="PaymentMethod_CreditCard" xml:space="preserve">
-    <value>بطاقة ائتمان</value>
+  <data name="PaymentMethod_Online" xml:space="preserve">
+    <value>الدفع الإلكتروني</value>
   </data>
-  <data name="PaymentMethod_PayPal" xml:space="preserve">
+  <data name="PaymentProvider_PayPal" xml:space="preserve">
     <value>باي بال</value>
   </data>
   <data name="PaymentMethod_BankTransfer" xml:space="preserve">
@@ -1191,4 +1191,94 @@
   <data name="AdminMessageTypePrivate" xml:space="preserve">
     <value>خاص</value>
   </data>
+  <!-- Checkout, payment verification and wallet funding -->
+  <data name="OnlinePaymentsUnavailable" xml:space="preserve">
+    <value>الدفع الإلكتروني غير متاح حاليًا.</value>
+  </data>
+  <data name="PaymentAlreadyProcessed" xml:space="preserve">
+    <value>تمت معالجة هذا الدفع مسبقًا. حدّث قائمة مشترياتك.</value>
+  </data>
+  <data name="GiftCardCurrencyMismatch" xml:space="preserve">
+    <value>عملة بطاقة الهدية تختلف عن عملة المتجر.</value>
+  </data>
+  <data name="WithdrawalRequiresToman" xml:space="preserve">
+    <value>لا يمكن سحب الأموال إلا من محفظة بالتومان.</value>
+  </data>
+  <data name="CheckoutPaymentSettingsChanged" xml:space="preserve">
+    <value>تغيّرت إعدادات الدفع أو أصبحت غير متاحة. أعد تحميل صفحة إتمام الشراء.</value>
+  </data>
+  <data name="ProductCurrencyMismatch" xml:space="preserve">
+    <value>عملة المنتج لا تطابق عملة الدفع.</value>
+  </data>
+  <data name="OriginalGatewayUnavailable" xml:space="preserve">
+    <value>لم تعد بوابة الدفع الأصلية أو العملة الأصلية متاحة.</value>
+  </data>
+  <data name="PaymentPreparationFailed" xml:space="preserve">
+    <value>تعذّر تجهيز عملية الدفع. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="PaymentReferenceRequired" xml:space="preserve">
+    <value>معرّف المرجع مطلوب لهذا الدفع.</value>
+  </data>
+  <data name="PaymentMethodUnavailable" xml:space="preserve">
+    <value>طريقة الدفع هذه غير متاحة لهذا الشراء.</value>
+  </data>
+  <data name="PaymentAttemptInactive" xml:space="preserve">
+    <value>محاولة الدفع هذه لم تعد نشطة.</value>
+  </data>
+  <data name="PayPalPaymentUnconfirmed" xml:space="preserve">
+    <value>لم يتم تأكيد الدفع عبر باي بال بعد.</value>
+  </data>
+  <data name="PayPalPaymentDeclined" xml:space="preserve">
+    <value>رفض باي بال هذا الدفع. جرّب بطاقة أو حسابًا آخر.</value>
+  </data>
+  <data name="ZarinpalNotConfigured" xml:space="preserve">
+    <value>لم يتم إعداد بوابة زرين بال.</value>
+  </data>
+  <data name="ZarinpalCreationFailed" xml:space="preserve">
+    <value>تعذّر إنشاء طلب الدفع عبر زرين بال.</value>
+  </data>
+  <data name="ZarinpalVerificationFailed" xml:space="preserve">
+    <value>تعذّر التحقق من الدفع عبر زرين بال.</value>
+  </data>
+  <data name="PaymentVerificationFailed" xml:space="preserve">
+    <value>تعذّر التحقق من عملية الدفع هذه.</value>
+  </data>
+  <data name="PaymentReconciliationRequired" xml:space="preserve">
+    <value>تحقّق من حالة الدفع السابق قبل إعادة المحاولة أو إلغاء الطلب.</value>
+  </data>
+  <data name="ShippingUnavailable" xml:space="preserve">
+    <value>الشحن غير متاح لهذا الطلب. أعد تحميل صفحة إتمام الشراء أو تواصل مع المتجر.</value>
+  </data>
+  <data name="WalletActionUnavailable" xml:space="preserve"><value>عملية المحفظة أو بطاقة الهدايا هذه غير متاحة.</value></data>
+  <data name="WalletCreditUnavailable" xml:space="preserve"><value>لا يمكن استخدام رصيد المحفظة بهذا المبلغ.</value></data>
+  <data name="ShippingSettingsChanged" xml:space="preserve"><value>تغيرت أسعار الشحن. حدّث الصفحة وراجع المبالغ الحالية.</value></data>
+  <data name="InvalidShippingSettings" xml:space="preserve"><value>تحقق من سياسة الشحن والمبلغ وحد الشحن المجاني وطريقة الدفع لهذه العملة.</value></data>
+  <data name="ShippingSettingsSaved" xml:space="preserve"><value>تم حفظ إعدادات الشحن.</value></data>
+  <data name="SettingDefaultsInvalid" xml:space="preserve"><value>القيم الافتراضية لـ {0} غير صالحة.</value></data>
+  <data name="SettingUnreadable" xml:space="preserve"><value>تعذرت قراءة {0}. تم الاحتفاظ بالقيمة المحفوظة.</value></data>
+  <data name="SettingConfigurationOnly" xml:space="preserve"><value>يمكن إدارة هذا الإعداد من خلال إعدادات الخادم فقط.</value></data>
+  <data name="SettingInvalid" xml:space="preserve"><value>تحقق من الإعدادات وحاول مرة أخرى.</value></data>
+  <data name="SettingChanged" xml:space="preserve"><value>قام مسؤول آخر بتغيير هذا الإعداد. حدّث الصفحة وحاول مرة أخرى.</value></data>
+  <data name="SettingSaved" xml:space="preserve"><value>تم حفظ الإعدادات.</value></data>
+  <data name="GiftWrapChanged" xml:space="preserve"><value>تغيرت خيارات تغليف الهدايا. حدّث الطلب قبل الدفع.</value></data>
+  <data name="NotificationDisabled" xml:space="preserve"><value>قناة الإشعارات هذه معطلة.</value></data>
+  <data name="NotificationCredentialRequired" xml:space="preserve"><value>أدخل كلمة مرور أو رمزًا جديدًا عند تغيير الخادم أو الحساب.</value></data>
+  <data name="ProbeSmtp" xml:space="preserve"><value>تم التحقق من تسجيل الدخول إلى SMTP دون إرسال بريد.</value></data>
+  <data name="ProbeImap" xml:space="preserve"><value>تم التحقق من الوصول للقراءة فقط دون جلب رسائل.</value></data>
+  <data name="ProbeSms" xml:space="preserve"><value>تم التحقق من حساب Twilio دون إرسال رسالة.</value></data>
+  <data name="ProbeEmailSent" xml:space="preserve"><value>قبل الخادم رسالة الاختبار. تحقق من بريد المستلم.</value></data>
+  <data name="ProbeSmsSent" xml:space="preserve"><value>قبلت Twilio رسالة الاختبار. تحقق من هاتف المستلم.</value></data>
+  <data name="ProbeSlow" xml:space="preserve"><value>انتظر ٥ ثوانٍ بين اختبارات الاتصال.</value></data>
+  <data name="ProbeSendSlow" xml:space="preserve"><value>انتظر ٣٠ ثانية بين رسائل الاختبار.</value></data>
+  <data name="ProbeTimeout" xml:space="preserve"><value>انتهت مهلة التحقق. تحقق من التسليم قبل إعادة الإرسال.</value></data>
+  <data name="ProbeTls" xml:space="preserve"><value>فشل TLS. تحقق من الخادم والشهادة ووضع الأمان.</value></data>
+  <data name="ProbeLogin" xml:space="preserve"><value>فشل تسجيل الدخول. تحقق من بيانات الحساب والصلاحيات.</value></data>
+  <data name="ProbeFailed" xml:space="preserve"><value>فشل التحقق. تحقق من الإعدادات والاتصال والتسليم قبل إعادة الإرسال.</value></data>
+  <data name="ProbeEmailInvalid" xml:space="preserve"><value>استخدم بريدًا صالحًا لاسم مستخدم SMTP والمستلم.</value></data>
+  <data name="ProbeSmsInvalid" xml:space="preserve"><value>تحقق من بيانات Twilio وأدخل الأرقام مع + ورمز الدولة.</value></data>
+  <data name="ProbeRecipient" xml:space="preserve"><value>أدخل مستلمًا صالحًا للاختبار.</value></data>
+  <data name="PaymentProviderUnavailable" xml:space="preserve"><value>بوابة الدفع غير متاحة. تحقق من عملة المتجر وإعدادات التطبيق.</value></data>
+  <data name="CurrencyReviewRequired" xml:space="preserve"><value>راجع تغيير العملة وأكده قبل الحفظ.</value></data>
+  <data name="CurrencyRepriceRequired" xml:space="preserve"><value>أدخل سعرًا جديدًا لكل متغير بعملة المتجر.</value></data>
+  <data name="WalletLimitsInvalid" xml:space="preserve"><value>تحقق من نطاق المبالغ والمنازل العشرية وعدم تكرار المبالغ المقترحة ومدة الصلاحية.</value></data>
 </root>

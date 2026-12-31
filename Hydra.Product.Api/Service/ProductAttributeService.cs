@@ -25,7 +25,7 @@ namespace Hydra.Product.Api.Services
         }
 
         public int? FindTypeId(string key) => _queryRepository.Table<ProductAttributeType>()
-            .Where(type => type.Key == key).Select(type => (int?)type.Id).SingleOrDefault();
+            .Where(type => type.Key == key && type.IsEnabled).Select(type => (int?)type.Id).SingleOrDefault();
 
         /// <summary>
         /// 
@@ -35,7 +35,8 @@ namespace Hydra.Product.Api.Services
         public Result<List<ProductAttributeModel>> GetPublishedAttributeByAttributeTypesList(int[] attributeTypes)
         {
             var result = new Result<List<ProductAttributeModel>>();
-            var list = _queryRepository.Table<ProductAttribute>().Where(x => attributeTypes.Contains(x.AttributeType))
+            var enabled = _queryRepository.Table<ProductAttributeType>().Where(t => t.IsEnabled).Select(t => t.Id);
+            var list = _queryRepository.Table<ProductAttribute>().Where(x => attributeTypes.Contains(x.AttributeType) && enabled.Contains(x.AttributeType))
                   .Select(productAttribute => new ProductAttributeModel()
                   {
                       Id = productAttribute.Id,
@@ -61,7 +62,8 @@ namespace Hydra.Product.Api.Services
         public Result<List<ProductAttributeModel>> GetPublishedProductAttributesList()
         {
             var result = new Result<List<ProductAttributeModel>>();
-            var list = _queryRepository.Table<ProductAttribute>()
+            var enabled = _queryRepository.Table<ProductAttributeType>().Where(t => t.IsEnabled).Select(t => t.Id);
+            var list = _queryRepository.Table<ProductAttribute>().Where(a => enabled.Contains(a.AttributeType))
                 .Select(productAttribute => new ProductAttributeModel()
                 {
                     Id = productAttribute.Id,
@@ -153,7 +155,7 @@ namespace Hydra.Product.Api.Services
             var result = new Result<ProductAttributeModel>();
             try
             {
-                if (!await _queryRepository.Table<ProductAttributeType>().AnyAsync(t => t.Id == productAttributeModel.AttributeType))
+                if (!await _queryRepository.Table<ProductAttributeType>().AnyAsync(t => t.Id == productAttributeModel.AttributeType && t.IsEnabled))
                 {
                     result.Status = ResultStatusEnum.InvalidValidation;
                     result.Message = "Unknown attribute type.";
@@ -216,7 +218,7 @@ namespace Hydra.Product.Api.Services
                     result.Message = _sharedlocalizer["ProductAttributeNotFound"];
                     return result;
                 }
-                if (!await _queryRepository.Table<ProductAttributeType>().AnyAsync(t => t.Id == productAttributeModel.AttributeType))
+                if (!await _queryRepository.Table<ProductAttributeType>().AnyAsync(t => t.Id == productAttributeModel.AttributeType && t.IsEnabled))
                 {
                     result.Status = ResultStatusEnum.InvalidValidation;
                     result.Message = "Unknown attribute type.";
@@ -233,6 +235,13 @@ namespace Hydra.Product.Api.Services
                     return result;
                 }
 
+                if (productAttribute.AttributeType != productAttributeModel.AttributeType &&
+                    await _queryRepository.Table<ProductVariantAttribute>().AnyAsync(a => a.AttributeId == productAttribute.Id))
+                {
+                    result.Status = ResultStatusEnum.IsNotAllowed;
+                    result.Message = "This value is used by existing SKUs.";
+                    return result;
+                }
                 productAttribute.DisplayName = productAttributeModel.DisplayName;
                 productAttribute.Key = productAttributeModel.Key;
                 productAttribute.AttributeType = productAttributeModel.AttributeType;
@@ -266,6 +275,9 @@ namespace Hydra.Product.Api.Services
             var productAttribute = await _queryRepository.Table<ProductAttribute>()
                 .FirstOrDefaultAsync(x => x.Id == id);
 
+            if (productAttribute == null) return new Result { Status = ResultStatusEnum.NotFound };
+            if (await _queryRepository.Table<ProductVariantAttribute>().AnyAsync(a => a.AttributeId == id))
+                return new Result { Status = ResultStatusEnum.IsNotAllowed };
             _commandRepository.Delete(productAttribute);
             await _commandRepository.SaveChangesAsync();
 

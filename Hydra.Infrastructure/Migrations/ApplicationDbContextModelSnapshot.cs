@@ -123,6 +123,36 @@ namespace Hydra.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = 7003,
+                            Name = "SETTING.SHIPPING_MANAGEMENT",
+                            NormalizedName = "SETTING.SHIPPING_MANAGEMENT"
+                        },
+                        new
+                        {
+                            Id = 7004,
+                            Name = "SETTING.GENERAL_MANAGEMENT",
+                            NormalizedName = "SETTING.GENERAL_MANAGEMENT"
+                        },
+                        new
+                        {
+                            Id = 7005,
+                            Name = "SETTING.ORDER_MANAGEMENT",
+                            NormalizedName = "SETTING.ORDER_MANAGEMENT"
+                        },
+                        new
+                        {
+                            Id = 7006,
+                            Name = "SETTING.NOTIFICATION_MANAGEMENT",
+                            NormalizedName = "SETTING.NOTIFICATION_MANAGEMENT"
+                        },
+                        new
+                        {
+                            Id = 7007,
+                            Name = "SETTING.PAYMENT_MANAGEMENT",
+                            NormalizedName = "SETTING.PAYMENT_MANAGEMENT"
+                        },
+                        new
+                        {
                             Id = 3001,
                             Name = "CRM.SETTING_MANAGMENT",
                             NormalizedName = "CRM.SETTING_MANAGMENT"
@@ -6828,6 +6858,10 @@ namespace Hydra.Infrastructure.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("payment_method_id");
 
+                    b.Property<byte?>("PaymentProviderId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("payment_provider_id");
+
                     b.Property<int>("PaymentStatusId")
                         .HasColumnType("integer")
                         .HasColumnName("payment_status_id");
@@ -7247,14 +7281,18 @@ namespace Hydra.Infrastructure.Migrations
                         .HasColumnType("timestamp(6) with time zone")
                         .HasColumnName("payment_date_utc");
 
+                    b.Property<byte?>("PaymentMethodId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("payment_method_id");
+
+                    b.Property<byte?>("PaymentProviderId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("payment_provider_id");
+
                     b.Property<string>("PaymentTrackingCode")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("payment_tracking_code");
-
-                    b.Property<byte?>("PaymentTypeId")
-                        .HasColumnType("smallint")
-                        .HasColumnName("payment_type_id");
 
                     b.Property<byte>("Purpose")
                         .HasColumnType("smallint")
@@ -8064,9 +8102,21 @@ namespace Hydra.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("display_order");
 
+                    b.Property<int>("DisplayType")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_type");
+
                     b.Property<bool>("Filterable")
                         .HasColumnType("boolean")
                         .HasColumnName("filterable");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<bool>("IsVariant")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_variant");
 
                     b.Property<string>("Key")
                         .IsRequired()
@@ -8089,7 +8139,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 1,
                             DisplayName = "Size",
                             DisplayOrder = 1,
-                            Filterable = false,
+                            DisplayType = 2,
+                            Filterable = true,
+                            IsEnabled = true,
+                            IsVariant = true,
                             Key = "size"
                         },
                         new
@@ -8097,7 +8150,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 2,
                             DisplayName = "Weight",
                             DisplayOrder = 2,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "weight"
                         },
                         new
@@ -8105,7 +8161,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 3,
                             DisplayName = "Length",
                             DisplayOrder = 3,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "length"
                         },
                         new
@@ -8113,7 +8172,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 4,
                             DisplayName = "Width",
                             DisplayOrder = 4,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "width"
                         },
                         new
@@ -8121,7 +8183,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 5,
                             DisplayName = "Height",
                             DisplayOrder = 5,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "height"
                         },
                         new
@@ -8129,7 +8194,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 6,
                             DisplayName = "Material",
                             DisplayOrder = 6,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "material"
                         },
                         new
@@ -8137,7 +8205,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 7,
                             DisplayName = "Style",
                             DisplayOrder = 7,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "style"
                         },
                         new
@@ -8145,7 +8216,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 8,
                             DisplayName = "Pattern",
                             DisplayOrder = 8,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "pattern"
                         },
                         new
@@ -8153,7 +8227,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 9,
                             DisplayName = "Brand",
                             DisplayOrder = 9,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "brand"
                         },
                         new
@@ -8161,7 +8238,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 10,
                             DisplayName = "Model",
                             DisplayOrder = 10,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "model"
                         },
                         new
@@ -8169,7 +8249,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 11,
                             DisplayName = "AgeRange",
                             DisplayOrder = 11,
-                            Filterable = false,
+                            DisplayType = 2,
+                            Filterable = true,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "agerange"
                         },
                         new
@@ -8177,7 +8260,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 12,
                             DisplayName = "Occasion",
                             DisplayOrder = 12,
-                            Filterable = false,
+                            DisplayType = 2,
+                            Filterable = true,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "occasion"
                         },
                         new
@@ -8185,7 +8271,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 13,
                             DisplayName = "Gender",
                             DisplayOrder = 13,
-                            Filterable = false,
+                            DisplayType = 2,
+                            Filterable = true,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "gender"
                         },
                         new
@@ -8193,7 +8282,10 @@ namespace Hydra.Infrastructure.Migrations
                             Id = 17,
                             DisplayName = "FitAndCare",
                             DisplayOrder = 17,
+                            DisplayType = 2,
                             Filterable = false,
+                            IsEnabled = true,
+                            IsVariant = false,
                             Key = "fitandcare"
                         });
                 });
@@ -25991,6 +26083,10 @@ namespace Hydra.Infrastructure.Migrations
                         .HasColumnType("timestamp(6) with time zone")
                         .HasColumnName("created_on_utc");
 
+                    b.Property<int>("CurrencyType")
+                        .HasColumnType("integer")
+                        .HasColumnName("currency_type");
+
                     b.Property<decimal>("ReservedBalance")
                         .HasColumnType("decimal(18, 4)")
                         .HasColumnName("reserved_balance");
@@ -26007,9 +26103,9 @@ namespace Hydra.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_store_credit_account");
 
-                    b.HasIndex(new[] { "UserId" }, "IX_StoreCreditAccount_UserId")
+                    b.HasIndex("UserId", "CurrencyType")
                         .IsUnique()
-                        .HasDatabaseName("ix_store_credit_account_user_id");
+                        .HasDatabaseName("ix_store_credit_account_user_id_currency_type");
 
                     b.ToTable("StoreCreditAccount", "Sale");
                 });
@@ -26379,6 +26475,11 @@ namespace Hydra.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_setting");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_setting_key")
+                        .HasFilter("key LIKE 'Settings.%'");
 
                     b.ToTable("setting", "infra");
                 });

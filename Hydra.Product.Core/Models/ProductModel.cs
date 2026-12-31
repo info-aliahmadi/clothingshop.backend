@@ -134,6 +134,8 @@ namespace Hydra.Product.Core.Models
         /// <summary>
         /// Currency type used for pricing.
         /// </summary>
+        // Required only for an intentional product repricing across currencies.
+        public CurrencyType? RepricedFrom { get; set; }
         public CurrencyType CurrencyType { get; set; }
 
         /// <summary>

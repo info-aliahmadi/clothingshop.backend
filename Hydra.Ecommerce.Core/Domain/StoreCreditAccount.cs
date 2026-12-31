@@ -1,3 +1,4 @@
+using Hydra.Kernel.Enums;
 using Hydra.Auth.Domain;
 using Hydra.Kernel.Data;
 
@@ -12,6 +13,9 @@ public class StoreCreditAccount : BaseEntity<int>
     public int UserId { get; set; }
 
     public virtual User User { get; set; } = null!;
+
+    // A wallet never combines balances from different shop currencies.
+    public CurrencyType CurrencyType { get; set; } = CurrencyType.Toman;
 
     public decimal AvailableBalance { get; set; }
 

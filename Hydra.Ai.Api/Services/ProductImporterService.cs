@@ -289,15 +289,15 @@ Return ONLY a valid JSON object matching this exact schema:
             }
 
             // Fallback heuristic SEO generation
-            var fallbackTitle = $"{name} | {(isFa ? _catalog.PersianName : _catalog.Name)}";
+            var fallbackTitle = $"{name} | {_catalog.Name}";
             var fallbackSummary = !string.IsNullOrWhiteSpace(request.ShortDescription)
                 ? request.ShortDescription
                 : cleanFullDesc;
             var fallbackDesc = !string.IsNullOrWhiteSpace(fallbackSummary)
                 ? (fallbackSummary.Length > 155 ? fallbackSummary.Substring(0, 152) + "..." : fallbackSummary)
-                : isFa ? $"خرید آنلاین {name} از {_catalog.PersianName}" : $"Shop {name} at {_catalog.Name}";
+                : isFa ? $"خرید آنلاین {name} از {_catalog.Name}" : $"Shop {name} at {_catalog.Name}";
 
-            var keywords = new List<string> { isFa ? _catalog.PersianName : _catalog.Name, name };
+            var keywords = new List<string> { _catalog.Name, name };
             if (!string.IsNullOrWhiteSpace(request.Brand)) keywords.Add(request.Brand);
             if (request.CategoryNames != null) keywords.AddRange(request.CategoryNames);
 
@@ -378,11 +378,11 @@ Return ONLY a valid JSON object matching this exact schema:
             }
 
             // Fallback heuristic SEO generation
-            var fallbackTitle = $"{subject} | {(isFa ? _catalog.PersianName : _catalog.Name)}";
+            var fallbackTitle = $"{subject} | {_catalog.Name}";
             var fallbackSummary = !string.IsNullOrWhiteSpace(cleanBody) ? cleanBody : subject;
             var fallbackDesc = fallbackSummary.Length > 155 ? fallbackSummary.Substring(0, 152) + "..." : fallbackSummary;
 
-            var keywords = new List<string> { isFa ? _catalog.PersianName : _catalog.Name, subject };
+            var keywords = new List<string> { _catalog.Name, subject };
             if (request.Tags != null) keywords.AddRange(request.Tags);
             if (request.Topics != null) keywords.AddRange(request.Topics);
 
@@ -1051,8 +1051,8 @@ CRITICAL RULES FOR 'shortDescription':
 - Optimized for catalog card previews, search snippets, and WhatsApp/social sharing.
 
 CRITICAL RULES FOR SEO:
-- 'metaTitle': 50-60 characters, keyword-focused, formatted as '[Localized Product Name] | {_catalog.PersianName}'.
-- 'metaDescription': 140-155 characters, click-worthy, includes benefit, size/category hook, and a soft CTA (e.g. 'خرید با ضمانت اصالت در {_catalog.PersianName}').
+- 'metaTitle': 50-60 characters, keyword-focused, formatted as '[Localized Product Name] | {_catalog.Name}'.
+- 'metaDescription': 140-155 characters, click-worthy, includes benefit, size/category hook, and a soft CTA (e.g. 'خرید با ضمانت اصالت در {_catalog.Name}').
 - 'metaKeywords': 6-10 high-relevance comma-separated keywords combining Persian search terms and English brand/model terms.
 
 Return ONLY a valid JSON object matching this exact schema:
@@ -1380,7 +1380,7 @@ Return ONLY a valid JSON object matching this exact schema:
 
         private ExtractedProductDto BuildFallbackExtractedDto(ScrapedPageData scraped)
         {
-            var title = !string.IsNullOrWhiteSpace(scraped.Title) ? scraped.Title : $"محصول جدید {_catalog.PersianName}";
+            var title = !string.IsNullOrWhiteSpace(scraped.Title) ? scraped.Title : $"محصول جدید {_catalog.Name}";
             var raw = !string.IsNullOrWhiteSpace(scraped.RawExtractedContent)
                 ? scraped.RawExtractedContent
                 : (!string.IsNullOrWhiteSpace(scraped.Description) ? scraped.Description : "توضیحات محصول در حال تکمیل است.");
@@ -1414,9 +1414,9 @@ Return ONLY a valid JSON object matching this exact schema:
                 Slug = HydraHelper.Slugify(title),
                 ShortDescription = summary,
                 FullDescriptionHtml = htmlBuilder.ToString(),
-                MetaTitle = $"{title} | {_catalog.PersianName}",
+                MetaTitle = $"{title} | {_catalog.Name}",
                 MetaDescription = summary.Length > 155 ? summary.Substring(0, 155) : summary,
-                MetaKeywords = $"{title}, {_catalog.PersianName}",
+                MetaKeywords = $"{title}, {_catalog.Name}",
                 SuggestedPrice = scraped.Price,
                 Brand = scraped.Brand,
                 ImageUrls = scraped.ImageUrls

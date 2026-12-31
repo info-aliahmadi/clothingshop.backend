@@ -1,4 +1,5 @@
-﻿using Hydra.Auth.Models;
+﻿using Hydra.Kernel.Setting.Interface;
+using Hydra.Auth.Models;
 using Hydra.Kernel.Extension;
 using Hydra.Auth.Domain;
 using Microsoft.AspNetCore.Identity;
@@ -20,13 +21,17 @@ namespace Hydra.Auth.Service
         RoleManager<Role> _roleManager;
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
 
+        private readonly IShopSettingService _shop;
+
         public UserService(
+            IShopSettingService shop,
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
             UserManager<User> userManager,
             RoleManager<Role> roleManager,
             IStringLocalizer<SharedResource> sharedlocalizer)
         {
+            _shop = shop;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
             _userManager = userManager;
@@ -248,9 +253,9 @@ namespace Hydra.Auth.Service
                     UserName = userModel.UserName,
                     Email = userModel.Email,
                     PhoneNumber = userModel.PhoneNumber,
-                    DefaultLanguage = userModel.DefaultLanguage,
+                    DefaultLanguage = userModel.DefaultLanguage ?? _shop.Current.DefaultLanguage,
                     RegisterDate = DateTime.UtcNow,
-                    DefaultTheme = DefaultSetting.DEFAULT_THEME,
+                    DefaultTheme = _shop.Current.DefaultTheme,
                     LockoutEnabled = false,
                 };
 

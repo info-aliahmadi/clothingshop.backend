@@ -28,4 +28,4 @@ Ledger: **Reserve** on create → **Capture** on paid (or immediately if credit-
 
 ## Amounts
 
-Min/max: `DefaultSetting.GIFT_CARD_*` / `CREDIT_TOPUP_*` (free amount within range).
+Wallet and gift card limits come from `Wallet.TopUp` and `GiftCard` in the shop currency.

@@ -289,7 +289,7 @@
     <value>Total</value>
   </data>
   <data name="InvoiceThankYou" xml:space="preserve">
-    <value>Thank you for shopping at ClothShop</value>
+    <value>Thank you for shopping at {0}</value>
   </data>
   <data name="InvoicePage" xml:space="preserve">
     <value>Page</value>
@@ -333,10 +333,10 @@
   <data name="PaymentStatus_Voided" xml:space="preserve">
     <value>Voided</value>
   </data>
-  <data name="PaymentMethod_CreditCard" xml:space="preserve">
-    <value>Credit Card</value>
+  <data name="PaymentMethod_Online" xml:space="preserve">
+    <value>Online payment</value>
   </data>
-  <data name="PaymentMethod_PayPal" xml:space="preserve">
+  <data name="PaymentProvider_PayPal" xml:space="preserve">
     <value>PayPal</value>
   </data>
   <data name="PaymentMethod_BankTransfer" xml:space="preserve">
@@ -1191,4 +1191,94 @@
   <data name="AdminMessageTypePrivate" xml:space="preserve">
     <value>Private</value>
   </data>
+  <!-- Checkout, payment verification and wallet funding -->
+  <data name="OnlinePaymentsUnavailable" xml:space="preserve">
+    <value>Online payments are unavailable.</value>
+  </data>
+  <data name="PaymentAlreadyProcessed" xml:space="preserve">
+    <value>Payment already processed. Refresh your purchases.</value>
+  </data>
+  <data name="GiftCardCurrencyMismatch" xml:space="preserve">
+    <value>Gift card currency differs from the shop currency.</value>
+  </data>
+  <data name="WithdrawalRequiresToman" xml:space="preserve">
+    <value>Withdrawals require a toman wallet.</value>
+  </data>
+  <data name="CheckoutPaymentSettingsChanged" xml:space="preserve">
+    <value>Payment settings changed or are unavailable. Reload checkout.</value>
+  </data>
+  <data name="ProductCurrencyMismatch" xml:space="preserve">
+    <value>The product currency does not match the checkout currency.</value>
+  </data>
+  <data name="OriginalGatewayUnavailable" xml:space="preserve">
+    <value>The original gateway or currency is no longer available.</value>
+  </data>
+  <data name="PaymentPreparationFailed" xml:space="preserve">
+    <value>Payment preparation failed. Please retry.</value>
+  </data>
+  <data name="PaymentReferenceRequired" xml:space="preserve">
+    <value>A reference ID is required for this payment.</value>
+  </data>
+  <data name="PaymentMethodUnavailable" xml:space="preserve">
+    <value>This payment method is unavailable for this purchase.</value>
+  </data>
+  <data name="PaymentAttemptInactive" xml:space="preserve">
+    <value>Inactive payment attempt.</value>
+  </data>
+  <data name="PayPalPaymentUnconfirmed" xml:space="preserve">
+    <value>PayPal payment has not been confirmed.</value>
+  </data>
+  <data name="PayPalPaymentDeclined" xml:space="preserve">
+    <value>PayPal declined this payment. Try another funding source.</value>
+  </data>
+  <data name="ZarinpalNotConfigured" xml:space="preserve">
+    <value>Zarinpal is not configured.</value>
+  </data>
+  <data name="ZarinpalCreationFailed" xml:space="preserve">
+    <value>Unable to create Zarinpal payment.</value>
+  </data>
+  <data name="ZarinpalVerificationFailed" xml:space="preserve">
+    <value>Unable to verify Zarinpal payment.</value>
+  </data>
+  <data name="PaymentVerificationFailed" xml:space="preserve">
+    <value>Unable to verify this payment.</value>
+  </data>
+  <data name="PaymentReconciliationRequired" xml:space="preserve">
+    <value>Check the status of the existing payment before retrying or cancelling.</value>
+  </data>
+  <data name="ShippingUnavailable" xml:space="preserve">
+    <value>Shipping is unavailable for this order. Reload checkout or contact the shop.</value>
+  </data>
+  <data name="WalletActionUnavailable" xml:space="preserve"><value>This wallet or gift card action is unavailable.</value></data>
+  <data name="WalletCreditUnavailable" xml:space="preserve"><value>Wallet credit cannot be applied in this amount.</value></data>
+  <data name="ShippingSettingsChanged" xml:space="preserve"><value>Shipping rates changed. Refresh and review the current amounts.</value></data>
+  <data name="InvalidShippingSettings" xml:space="preserve"><value>Check the shipping policy, amount, threshold and payment mode for this currency.</value></data>
+  <data name="ShippingSettingsSaved" xml:space="preserve"><value>Shipping settings saved.</value></data>
+  <data name="SettingDefaultsInvalid" xml:space="preserve"><value>Invalid defaults for {0}.</value></data>
+  <data name="SettingUnreadable" xml:space="preserve"><value>Could not read {0}. The saved value was preserved.</value></data>
+  <data name="SettingConfigurationOnly" xml:space="preserve"><value>This setting can only be managed through deployment configuration.</value></data>
+  <data name="SettingInvalid" xml:space="preserve"><value>Check the settings and try again.</value></data>
+  <data name="SettingChanged" xml:space="preserve"><value>Another administrator changed this setting. Reload and try again.</value></data>
+  <data name="SettingSaved" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="GiftWrapChanged" xml:space="preserve"><value>Gift wrapping changed. Refresh your order before paying.</value></data>
+  <data name="NotificationDisabled" xml:space="preserve"><value>This notification channel is disabled.</value></data>
+  <data name="NotificationCredentialRequired" xml:space="preserve"><value>Enter a new credential when changing the server or account.</value></data>
+  <data name="ProbeSmtp" xml:space="preserve"><value>SMTP login verified. No email was sent.</value></data>
+  <data name="ProbeImap" xml:space="preserve"><value>Read-only inbox access verified. No messages were fetched.</value></data>
+  <data name="ProbeSms" xml:space="preserve"><value>Twilio account verified. No SMS was sent.</value></data>
+  <data name="ProbeEmailSent" xml:space="preserve"><value>The server accepted the test email. Check the recipient inbox.</value></data>
+  <data name="ProbeSmsSent" xml:space="preserve"><value>Twilio accepted the test SMS. Check the recipient phone.</value></data>
+  <data name="ProbeSlow" xml:space="preserve"><value>Wait 5 seconds between connection checks.</value></data>
+  <data name="ProbeSendSlow" xml:space="preserve"><value>Wait 30 seconds between test messages.</value></data>
+  <data name="ProbeTimeout" xml:space="preserve"><value>Verification timed out. Check delivery before retrying a send.</value></data>
+  <data name="ProbeTls" xml:space="preserve"><value>TLS failed. Check the server, certificate and security mode.</value></data>
+  <data name="ProbeLogin" xml:space="preserve"><value>Login failed. Check credentials and permissions.</value></data>
+  <data name="ProbeFailed" xml:space="preserve"><value>Verification failed. Check settings and connectivity. Check delivery before retrying a send.</value></data>
+  <data name="ProbeEmailInvalid" xml:space="preserve"><value>Use valid email addresses for the SMTP username and recipient.</value></data>
+  <data name="ProbeSmsInvalid" xml:space="preserve"><value>Check the Twilio credentials and use phone numbers with + and country code.</value></data>
+  <data name="ProbeRecipient" xml:space="preserve"><value>Enter a valid test recipient.</value></data>
+  <data name="PaymentProviderUnavailable" xml:space="preserve"><value>This provider is unavailable. Check the shop currency and application configuration.</value></data>
+  <data name="CurrencyReviewRequired" xml:space="preserve"><value>Review and confirm the currency change before saving.</value></data>
+  <data name="CurrencyRepriceRequired" xml:space="preserve"><value>Enter a new price for every variant in the shop currency.</value></data>
+  <data name="WalletLimitsInvalid" xml:space="preserve"><value>Check the amount range, decimal precision, unique preset amounts and expiration period.</value></data>
 </root>

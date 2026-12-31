@@ -1400,7 +1400,8 @@ namespace Hydra.Ecommerce.Core.Seed.EntityConfiguration
                 },
                 new Country()
                 {
-                    Id = DefaultSetting.DEFAULT_COUNTRY,
+                    // A permanent seed identity, independent of the shop preference.
+                    Id = 100,
                     Name = "Iran",
                     TwoLetterIsoCode = "IR",
                     ThreeLetterIsoCode = "IRN",

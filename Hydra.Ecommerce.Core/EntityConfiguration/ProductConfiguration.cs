@@ -73,8 +73,8 @@ namespace Hydra.Ecommerce.Core.EntityConfiguration
                     UpdateUserId = null,
                     AvailableStartDateTimeUtc = DateTime.SpecifyKind(DateTime.Parse("2026-4-23"), DateTimeKind.Utc),
                     DeliveryDateType = Enums.DeliveryDateType.ThreeDays,
-                    CurrencyType = DefaultSetting.DEFAULT_CURRENCY,
-                    MeasureType = DefaultSetting.DEFAULT_MEASURE
+                    CurrencyType = CurrencyType.Toman,
+                    MeasureType = MeasureType.Number
                 },
                 new Domain.Product
                 {
@@ -114,8 +114,8 @@ namespace Hydra.Ecommerce.Core.EntityConfiguration
                     UpdateUserId = null,
                     AvailableStartDateTimeUtc = DateTime.SpecifyKind(DateTime.Parse("2026-4-23"), DateTimeKind.Utc),
                     DeliveryDateType = Enums.DeliveryDateType.ThreeDays,
-                    CurrencyType = DefaultSetting.DEFAULT_CURRENCY,
-                    MeasureType = DefaultSetting.DEFAULT_MEASURE
+                    CurrencyType = CurrencyType.Toman,
+                    MeasureType = MeasureType.Number
                 },
                 // Add more clothing products in Farsi...
                 new Domain.Product
@@ -156,8 +156,8 @@ namespace Hydra.Ecommerce.Core.EntityConfiguration
                     UpdateUserId = null,
                     AvailableStartDateTimeUtc = DateTime.SpecifyKind(DateTime.Parse("2026-4-23"), DateTimeKind.Utc),
                     DeliveryDateType = Enums.DeliveryDateType.ThreeDays,
-                    CurrencyType = DefaultSetting.DEFAULT_CURRENCY,
-                    MeasureType = DefaultSetting.DEFAULT_MEASURE
+                    CurrencyType = CurrencyType.Toman,
+                    MeasureType = MeasureType.Number
                 },
                 new Domain.Product
                 {
@@ -197,8 +197,8 @@ namespace Hydra.Ecommerce.Core.EntityConfiguration
                     UpdateUserId = null,
                     AvailableStartDateTimeUtc = DateTime.SpecifyKind(DateTime.Parse("2026-4-23"), DateTimeKind.Utc),
                     DeliveryDateType = Enums.DeliveryDateType.ThreeDays,
-                    CurrencyType = DefaultSetting.DEFAULT_CURRENCY,
-                    MeasureType = DefaultSetting.DEFAULT_MEASURE
+                    CurrencyType = CurrencyType.Toman,
+                    MeasureType = MeasureType.Number
                 }
             );
         }

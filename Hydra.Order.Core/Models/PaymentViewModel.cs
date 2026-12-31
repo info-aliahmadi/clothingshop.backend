@@ -38,12 +38,15 @@ namespace Hydra.Order.Core.Models
         /// 
         /// </summary>
         /// <returns></returns>
-        public PaymentMethod? PaymentTypeId { get; set; }
+        public PaymentMethod? PaymentMethodId { get; set; }
+
+        /// <summary>Online processor selected at checkout. Offline methods have no provider.</summary>
+        public PaymentProvider? PaymentProviderId { get; set; }
 
         /// <summary>
         /// 
         /// </summary>
-        public string PaymentTypeTitle => PaymentTypeId.HasValue ? ((PaymentMethod)PaymentTypeId).GetDisplayName() : string.Empty;
+        public string PaymentTypeTitle => PaymentMethodId.HasValue ? ((PaymentMethod)PaymentMethodId).GetDisplayName() : string.Empty;
 
         /// <summary>
         /// 

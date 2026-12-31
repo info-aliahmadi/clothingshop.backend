@@ -1,4 +1,5 @@
-﻿using EFCoreSecondLevelCacheInterceptor;
+﻿using Hydra.Kernel.Setting.Interface;
+using EFCoreSecondLevelCacheInterceptor;
 using Hydra.Common.Core.Interfaces;
 using Hydra.Common.Core.Models;
 using Hydra.Ecommerce.Core.Domain;
@@ -18,9 +19,14 @@ namespace Hydra.Common.Api.Services
         private readonly IQueryRepository _queryRepository;
         private readonly ICommandRepository _commandRepository;
         private readonly IStringLocalizer<SharedResource> _sharedlocalizer;
-        public CountryService(IQueryRepository queryRepository, ICommandRepository commandRepository, IStringLocalizer<SharedResource> sharedlocalizer)
+        private readonly IShopSettingService _shop;
+
+        public CountryService(
+            IShopSettingService shop,
+            IQueryRepository queryRepository, ICommandRepository commandRepository, IStringLocalizer<SharedResource> sharedlocalizer)
         {
             _sharedlocalizer = sharedlocalizer;
+            _shop = shop;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
         }
@@ -33,7 +39,7 @@ namespace Hydra.Common.Api.Services
         {
             var result = new Result<List<CountryModel>>();
 
-            var list = await _queryRepository.Table<Country>().Where(x=>x.Published && x.Id == DefaultSetting.DEFAULT_COUNTRY)
+            var list = await _queryRepository.Table<Country>().Where(x=>x.Published && x.Id == _shop.Current.DefaultCountryId)
                               .Select(country => new CountryModel()
                         {
                             Id = country.Id,

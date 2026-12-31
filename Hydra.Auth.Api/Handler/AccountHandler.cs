@@ -1,3 +1,4 @@
+using Hydra.Kernel.Setting.Interface;
 using Google.Apis.Auth;
 using Hydra.Auth.Domain;
 using Hydra.Auth.Interface;
@@ -40,79 +41,6 @@ namespace Hydra.Auth.Api.Handler
         /// 
         /// </summary>
         /// <param name="_repository"></param>
-        /// <param name="_userManager"></param>
-        /// <param name="_roleManager"></param>
-        /// <param name="_signInManager"></param>
-        /// <param name="_sharedlocalizer"></param>
-        /// <param name="_logger"></param>
-        /// <returns></returns>
-        public static async Task<IResult> InitializeHandler(
-            IQueryRepository _repository,
-            UserManager<User> _userManager,
-            RoleManager<Role> _roleManager,
-            SignInManager<User> _signInManager,
-            IStringLocalizer<SharedResource> _sharedlocalizer,
-            ILogger<AccountHandler> _logger
-            )
-        {
-            var result = new AccountResult();
-
-            var user = new User
-            {
-                RegisterDate = DateTime.UtcNow,
-                Name = "admin",
-                UserName = "admin@admin.com",
-                Email = "admin@admin.com",
-                EmailConfirmed = true,
-                DefaultTheme = DefaultSetting.DEFAULT_THEME,
-                DefaultLanguage = DefaultSetting.DEFAULT_LANGUAGE
-            };
-
-
-            if (!await _roleManager.RoleExistsAsync("SuperAdmin"))
-                await _roleManager.CreateAsync(new Role() { Name = "SuperAdmin", NormalizedName = "SUPERADMIN" });
-
-
-            var isExist = _repository.Table<User>().Any(x => x.UserName == "admin");
-            if (!isExist)
-            {
-                var identityResult = await _userManager.CreateAsync(user, "admin");
-                await _userManager.AddToRoleAsync(user, "SuperAdmin");
-
-                if (identityResult.Succeeded)
-                {
-                    return Results.Ok(result);
-                }
-                else
-                {
-                    foreach (var error in identityResult.Errors)
-                    {
-                        _logger.LogError(_sharedlocalizer["{0}; Requested By: {1}"], error.Description,
-                            "admin@admin.com");
-                        result.Errors = new List<string>()
-                            {
-                                error.Description
-                            };
-                    }
-
-                    _logger.LogError(_sharedlocalizer["The user could not create a new account.; Requested By: {0}"],
-                        "admin@admin.com");
-                    result.Status = AccountStatusEnum.Failed;
-
-                    return Results.Ok(result);
-
-                }
-            }
-
-            //var setting = new setting
-
-            return Results.Ok(result);
-        }
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="_repository"></param>
         /// <param name="_emailSender"></param>
         /// <param name="_userManager"></param>
         /// <param name="_roleManager"></param>
@@ -121,7 +49,7 @@ namespace Hydra.Auth.Api.Handler
         /// <param name="_logger"></param>
         /// <param name="registerModel"></param>
         /// <returns></returns>
-        public static async Task<IResult> RegisterHandler(
+        public static async Task<IResult> RegisterHandler(IShopSettingService shopSettings,
              IQueryRepository _repository,
              IEmailService _emailSender,
              IAdminNotificationService _adminNotificationService,
@@ -139,7 +67,7 @@ namespace Hydra.Auth.Api.Handler
             // Auto-set UserName from Email
             registerModel.UserName = registerModel.Email;
 
-            var user = new User
+            var user = new User(shopSettings.Current)
             { RegisterDate = DateTime.UtcNow, Name = registerModel.Name, UserName = registerModel.UserName, Email = registerModel.Email, PhoneNumber = registerModel.PhoneNumber };
 
 
@@ -453,7 +381,7 @@ namespace Hydra.Auth.Api.Handler
         }
 
 
-        public static async Task<IResult> VerifyOtpAndLoginHandler(
+        public static async Task<IResult> VerifyOtpAndLoginHandler(IShopSettingService shopSettings,
             ITokenService tokenService,
             UserManager<User> _userManager,
             SignInManager<User> _signInManager,
@@ -510,7 +438,7 @@ namespace Hydra.Auth.Api.Handler
                 var shortId = Convert.ToBase64String(Guid.NewGuid().ToByteArray())
                     .Replace("+", "").Replace("/", "").Replace("!", "").Replace("=", "")[..10];
                 var phoneUsername = $"user_{shortId}";
-                user = new User
+                user = new User(shopSettings.Current)
                 {
                     UserName = phoneUsername,
                     PhoneNumber = model.PhoneNumber,
@@ -564,7 +492,7 @@ namespace Hydra.Auth.Api.Handler
         /// Exchanges a verified Google ID token for the same UserModel + JWT shape as password/OTP login.
         /// Creates a storefront user when needed, or links Google to an existing account with the same verified email.
         /// </summary>
-        public static async Task<IResult> GoogleLoginHandler(
+        public static async Task<IResult> GoogleLoginHandler(IShopSettingService shopSettings,
             ITokenService tokenService,
             UserManager<User> _userManager,
             RoleManager<Role> _roleManager,
@@ -642,7 +570,7 @@ namespace Hydra.Auth.Api.Handler
                 }
                 else
                 {
-                    user = new User
+                    user = new User(shopSettings.Current)
                     {
                         UserName = payload.Email,
                         Email = payload.Email,
@@ -1781,7 +1709,7 @@ namespace Hydra.Auth.Api.Handler
         /// <param name="_signInManager"></param>
         /// <param name="model"></param>
         /// <returns></returns>
-        public static async Task<IResult> ExternalLoginConfirmationHandler(UserManager<User> _userManager,
+        public static async Task<IResult> ExternalLoginConfirmationHandler(IShopSettingService shopSettings, UserManager<User> _userManager,
             IStringLocalizer<SharedResource> _sharedlocalizer,
              ILogger<AccountHandler> _logger, SignInManager<User> _signInManager, [FromBody] ExternalLoginConfirmationModel model)
         {
@@ -1797,7 +1725,7 @@ namespace Hydra.Auth.Api.Handler
                     return Results.Ok(result);
                 }
 
-                var user = new User { UserName = model.Email, Email = model.Email };
+                var user = new User(shopSettings.Current) { UserName = model.Email, Email = model.Email };
                 var userManagerResult = await _userManager.CreateAsync(user);
                 if (userManagerResult.Succeeded)
                 {

@@ -46,6 +46,7 @@ namespace Hydra.Order.Core.Models.Return
 
     public class OrderReturnRequestModel
     {
+        public Hydra.Kernel.Enums.CurrencyType CurrencyType { get; set; }
         public int Id { get; set; }
         public int OrderId { get; set; }
         public int UserId { get; set; }

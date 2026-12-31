@@ -12,7 +12,8 @@ namespace Hydra.Ecommerce.Core.EntityConfiguration
 
             entity.HasKey(e => e.Id);
 
-            entity.HasIndex(e => e.UserId, "IX_StoreCreditAccount_UserId").IsUnique();
+            // One independent ledger per customer and currency.
+            entity.HasIndex(e => new { e.UserId, e.CurrencyType }).IsUnique();
 
             entity.Property(e => e.AvailableBalance).HasColumnType("decimal(18, 4)");
             entity.Property(e => e.ReservedBalance).HasColumnType("decimal(18, 4)");

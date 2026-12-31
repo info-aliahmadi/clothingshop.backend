@@ -210,6 +210,7 @@ namespace Hydra.Order.Api.Services
                 {
                     Id = r.Id,
                     OrderId = r.OrderId,
+                    CurrencyType = r.Order.UserCurrencyType,
                     UserId = r.UserId,
                     UserName = user.Name,
                     UserEmail = user.Email,
@@ -556,6 +557,7 @@ namespace Hydra.Order.Api.Services
                 {
                     Id = r.Id,
                     OrderId = r.OrderId,
+                    CurrencyType = r.Order.UserCurrencyType,
                     UserId = r.UserId,
                     UserName = user.Name,
                     UserEmail = user.Email,

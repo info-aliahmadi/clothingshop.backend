@@ -2,6 +2,9 @@
 
 public interface IApiClient
 {
+    /// <summary>Send a request with per-request headers or form content. The caller disposes the response.</summary>
+    Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default);
+
     void SetBaseAddress(string baseUrl);
     Task<TResponse?> GetAsync<TResponse>(
         string url,

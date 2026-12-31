@@ -20,6 +20,9 @@ namespace Hydra.Order.Core.Models.GiftCard
         public string? PurchasedByUserAvatar { get; set; }
 
         public int? PurchaseId { get; set; }
+        // Read the historical route from the linked payment, independent of current settings.
+        public PaymentMethod? PaymentMethodId { get; set; }
+        public PaymentProvider? PaymentProviderId { get; set; }
         public PaymentStatus? PurchasePaymentStatusId { get; set; }
         public string? PaymentTrackingCode { get; set; }
         public string? TransactionTrackingCode { get; set; }

@@ -22,7 +22,7 @@ namespace Hydra.Ai.Api.Endpoints
         public IServiceCollection RegisterModules(IServiceCollection services, IConfiguration configuration)
         {
             services.AddMemoryCache();
-            services.AddSingleton(new CatalogContext(configuration));
+            services.AddScoped<CatalogContext>();
             services.AddHttpClient<IAiSettingService, AiSettingService>();
             services.AddHttpClient<ILlmClient, LlmClient>();
             services.AddHttpClient<IImageGenerationClient, ImageGenerationClient>();

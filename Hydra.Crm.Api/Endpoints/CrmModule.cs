@@ -1,4 +1,7 @@
-﻿using Hydra.Crm.Api.Handler;
+﻿using Hydra.Infrastructure.Setting;
+using Hydra.Crm.Core.Interfaces.Settings;
+using Hydra.Crm.Api.Services.Settings;
+using Hydra.Crm.Api.Handler;
 using Hydra.Crm.Api.Services;
 using Hydra.Crm.Core.Constants;
 using Hydra.Crm.Core.Interfaces;
@@ -16,6 +19,7 @@ namespace Hydra.Crm.Api.Endpoints
         private const string API_SCHEMA = "/Crm";
         public IServiceCollection RegisterModules(IServiceCollection services, IConfiguration configuration)
         {
+            services.AddFeatureSetting<ISubscriptionSettingService, SubscriptionSettingService>();
             services.AddScoped<IMessageSettingsService, MessageSettingsService>();
             services.AddScoped<IPushSubscriptionService, PushSubscriptionService>();
             services.AddScoped<IMessageNotificationService, MessageNotificationService>();

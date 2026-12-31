@@ -1,3 +1,5 @@
+using Hydra.Order.Core.Interfaces.Settings;
+using Hydra.Kernel.Setting.Interface;
 using System.Globalization;
 using Hydra.Auth.Domain;
 using Hydra.Ecommerce.Core.Domain;
@@ -22,12 +24,19 @@ namespace Hydra.Order.Api.Services
         private readonly ICustomerNotificationService _customerNotificationService;
         private readonly ILogger<AbandonedCartRecoveryService> _logger;
 
+        private readonly IShopSettingService _shop;
+        private readonly IAbandonedCartSettingService _abandonedCart;
+
         public AbandonedCartRecoveryService(
+            IShopSettingService shop,
+            IAbandonedCartSettingService abandonedCart,
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
             ICustomerNotificationService customerNotificationService,
             ILogger<AbandonedCartRecoveryService> logger)
         {
+            _shop = shop;
+            _abandonedCart = abandonedCart;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
             _customerNotificationService = customerNotificationService;
@@ -36,9 +45,11 @@ namespace Hydra.Order.Api.Services
 
         public async Task<int> ProcessAbandonedCartsAsync()
         {
+            var policy = await _abandonedCart.GetAsync();
+            if (!policy.Enabled || policy.MaximumReminders == 0) return 0;
             var now = DateTime.UtcNow;
-            var delayCutoff = now.AddHours(-DefaultSetting.ABANDONED_CART_DELAY_HOURS);
-            var intervalCutoff = now.AddHours(-DefaultSetting.ABANDONED_CART_REMINDER_INTERVAL_HOURS);
+            var delayCutoff = now.AddHours(-policy.DelayHours);
+            var intervalCutoff = now.AddHours(-policy.ReminderIntervalHours);
 
             // Idle carts (ShoppingCart only — not wishlist), grouped by user.
             var abandonedCarts = await _queryRepository.Table<ShoppingCartItem>()
@@ -104,7 +115,7 @@ namespace Hydra.Order.Api.Services
 
                 if (sameCartCycle)
                 {
-                    if (reminder!.ReminderCount >= DefaultSetting.ABANDONED_CART_MAX_REMINDERS)
+                    if (reminder!.ReminderCount >= policy.MaximumReminders)
                         continue;
 
                     if (reminder.LastSentOnUtc > intervalCutoff)
@@ -178,9 +189,9 @@ namespace Hydra.Order.Api.Services
         private static bool ReminderMatchesCart(DateTime reminderCartUpdated, DateTime cartUpdated)
             => Math.Abs((reminderCartUpdated - cartUpdated).TotalMilliseconds) < 1;
 
-        private static CultureInfo CultureFor(LanguageType? language)
+        private CultureInfo CultureFor(LanguageType? language)
         {
-            var name = (language ?? DefaultSetting.DEFAULT_LANGUAGE) switch
+            var name = (language ?? _shop.Current.DefaultLanguage) switch
             {
                 LanguageType.Arabic => CultureInfoTypes.ARABIC,
                 LanguageType.English => "en",

@@ -1,3 +1,5 @@
+using Hydra.Kernel.Setting.Models;
+using System.Globalization;
 using Hydra.Ecommerce.Core.Enums;
 using Hydra.Kernel.Enums;
 using Hydra.Kernel.Resources;
@@ -19,11 +21,11 @@ namespace Hydra.Order.Api.Service.Invoice
         private static readonly object FontInitLock = new();
         private static bool _fontsRegistered;
 
-        public static byte[] Build(OrderInvoiceData data, IStringLocalizer<SharedResource> localizer)
+        public static byte[] Build(OrderInvoiceData data, IStringLocalizer<SharedResource> localizer, ShopOptions shop)
         {
             QuestPDF.Settings.License = LicenseType.Community;
             EnsureFontsRegistered();
-            var labels = ResolveLabels(data, localizer);
+            var labels = ResolveLabels(data, localizer, shop);
             return OrderInvoicePdfTemplate.Render(data, labels);
         }
 
@@ -66,11 +68,12 @@ namespace Hydra.Order.Api.Service.Invoice
             }
         }
 
-        private static OrderInvoicePdfLabels ResolveLabels(OrderInvoiceData data, IStringLocalizer<SharedResource> localizer)
+        private static OrderInvoicePdfLabels ResolveLabels(OrderInvoiceData data, IStringLocalizer<SharedResource> localizer, ShopOptions shop)
         {
+            var brand = shop.Name;
             return new OrderInvoicePdfLabels
             {
-                BrandName = localizer["InvoiceBrandName"],
+                BrandName = brand,
                 Title = localizer["InvoiceTitle"],
                 OrderNumber = localizer["InvoiceOrderNumber"],
                 Date = localizer["InvoiceDate"],
@@ -93,11 +96,13 @@ namespace Hydra.Order.Api.Service.Invoice
                 GatewayPaid = localizer["InvoiceGatewayPaid"],
                 PaidFullyWithStoreCredit = localizer["InvoicePaidFullyWithStoreCredit"],
                 PaidPartlyWithStoreCredit = localizer["InvoicePaidPartlyWithStoreCredit"],
-                ThankYou = localizer["InvoiceThankYou"],
+                ThankYou = localizer["InvoiceThankYou", brand],
                 Page = localizer["InvoicePage"],
                 OrderStatus = localizer[$"OrderStatus_{data.OrderStatus}"],
                 PaymentStatus = localizer[$"PaymentStatus_{data.PaymentStatus}"],
-                PaymentMethod = localizer[$"PaymentMethod_{data.PaymentMethod}"],
+                // Print the original processor alongside the localized payment method.
+                PaymentMethod = localizer[$"PaymentMethod_{data.PaymentMethod}"].Value +
+                    (data.PaymentProvider is { } provider ? $" ({provider})" : string.Empty),
             };
         }
     }
@@ -109,6 +114,7 @@ namespace Hydra.Order.Api.Service.Invoice
         public OrderStatus OrderStatus { get; set; }
         public PaymentStatus PaymentStatus { get; set; }
         public PaymentMethod PaymentMethod { get; set; }
+        public PaymentProvider? PaymentProvider { get; set; }
         public string? PaymentTrackingCode { get; set; }
         public string? CustomerName { get; set; }
         public string? CustomerEmail { get; set; }

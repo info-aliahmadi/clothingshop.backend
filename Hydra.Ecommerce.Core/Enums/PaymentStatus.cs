@@ -38,6 +38,9 @@
         /// <summary>
         /// Authorization cancelled before capture (no money moved). Used when order is cancelled before settlement.
         /// </summary>
-        Voided = 7
+        Voided = 7,
+
+        /// <summary>Capture may already have moved funds. Reconcile before cancelling or replacing the attempt.</summary>
+        CapturePending = 8
     }
 }

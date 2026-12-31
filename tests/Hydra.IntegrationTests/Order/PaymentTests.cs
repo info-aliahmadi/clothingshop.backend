@@ -17,7 +17,8 @@ public class PaymentTests(PostgresFixture postgres) : ApiTest(postgres)
     private readonly PaymentRow payment = new()
     {
         User = new User { UserName = "buyer" }, Amount = 125000,
-        Status = PaymentStatus.Pending, TransactionTrackingCode = "test-authority",
+        PaymentMethodId = PaymentMethod.Online, PaymentProviderId = PaymentProvider.Zarinpal,
+         Status = PaymentStatus.Pending, TransactionTrackingCode = "test-authority",
         CreatedOnUtc = DateTime.UtcNow
     };
 
@@ -40,6 +41,38 @@ public class PaymentTests(PostgresFixture postgres) : ApiTest(postgres)
             result.Data.PaymentTrackingCode.ShouldBe("98765");
         }
     });
+
+    // An online method alone cannot identify a provider.
+    [Theory]
+    [InlineData(null)]
+    [InlineData((PaymentProvider)99)]
+    public async Task UnknownProviderCannotVerifyAnOnlineAttempt(PaymentProvider? provider)
+    {
+        payment.PaymentProviderId = provider;
+        await SeedAsync();
+        await VerifyAsync(ResultStatusEnum.Failed);
+        await WithServiceAsync<IZarinpalClientService>(gateway =>
+        {
+            gateway.ReceivedCalls().ShouldBeEmpty();
+            return Task.CompletedTask;
+        });
+    }
+
+    // Missing and unregistered methods must never send an authority to Zarinpal.
+    [Theory]
+    [InlineData(null)]
+    [InlineData(PaymentMethod.BankTransfer)]
+    public async Task VerifyPayment_UnknownMethodDoesNotContactZarinpal(PaymentMethod? method)
+    {
+        payment.PaymentMethodId = method;
+        await SeedAsync();
+        await VerifyAsync(ResultStatusEnum.Failed);
+        await WithServiceAsync<IZarinpalClientService>(gateway =>
+        {
+            gateway.ReceivedCalls().ShouldBeEmpty();
+            return Task.CompletedTask;
+        });
+    }
 
     [Fact]
     public async Task VerifyPayment_RepeatedCallback_VerifiesStoredAmountOnlyOnce()

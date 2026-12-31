@@ -59,7 +59,7 @@ namespace Hydra.Order.Core.Interfaces
         Task<Result> CancelOrder(int userId, int orderId);
 
         /// <summary>
-        /// Cancels unpaid Pending orders older than <see cref="Hydra.Kernel.DefaultSetting.UNPAID_ORDER_EXPIRY_MINUTES"/>.
+        /// Cancels unpaid Pending orders past the configured order expiry interval.
         /// Releases reserved stock, voids pending payments, and removes OrderDiscount rows.
         /// </summary>
         /// <returns>Number of orders expired.</returns>

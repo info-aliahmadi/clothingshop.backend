@@ -1,3 +1,4 @@
+using Hydra.Kernel.Enums;
 using Hydra.Auth.Domain;
 using Hydra.Ecommerce.Core.Domain;
 using Hydra.Ecommerce.Core.Enums;
@@ -22,6 +23,7 @@ namespace Hydra.Order.Api.Services
     {
         private readonly IQueryRepository _queryRepository;
         private readonly ICommandRepository _commandRepository;
+        private readonly CheckoutGateway _gateway;
         private readonly IPaymentService _paymentService;
         private readonly IAdminNotificationService _adminNotificationService;
         private readonly ICustomerNotificationService _customerNotificationService;
@@ -30,6 +32,7 @@ namespace Hydra.Order.Api.Services
         public CreditService(
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
+            CheckoutGateway gateway,
             IPaymentService paymentService,
             IAdminNotificationService adminNotificationService,
             ICustomerNotificationService customerNotificationService,
@@ -37,16 +40,20 @@ namespace Hydra.Order.Api.Services
         {
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
+            _gateway = gateway;
             _paymentService = paymentService;
             _adminNotificationService = adminNotificationService;
             _customerNotificationService = customerNotificationService;
             _localizer = localizer;
         }
 
-        public async Task<Result<StoreCreditAccountModel>> GetBalanceAsync(int userId)
+        public Task<Result<StoreCreditAccountModel>> GetBalanceAsync(int userId) =>
+            GetBalanceAsync(userId, _gateway.Settings.Unit);
+
+        private async Task<Result<StoreCreditAccountModel>> GetBalanceAsync(int userId, CurrencyType currency)
         {
             var result = new Result<StoreCreditAccountModel>();
-            var account = await GetOrCreateAccountEntityAsync(userId);
+            var account = await GetOrCreateAccountEntityAsync(userId, currency);
             result.Data = Map(account);
             return result;
         }
@@ -61,7 +68,7 @@ namespace Hydra.Order.Api.Services
             pageSize = Math.Clamp(pageSize, 1, 50);
 
             var accountId = await _queryRepository.Table<StoreCreditAccount>()
-                .Where(x => x.UserId == userId)
+                .Where(x => x.UserId == userId && x.CurrencyType == _gateway.Settings.Unit)
                 .Select(x => (int?)x.Id)
                 .FirstOrDefaultAsync();
 
@@ -125,6 +132,8 @@ namespace Hydra.Order.Api.Services
                     Id = t.Id,
                     Amount = t.Amount,
                     CurrencyType = t.CurrencyType,
+                    PaymentMethodId = p != null ? p.PaymentMethodId : null,
+                    PaymentProviderId = p != null ? p.PaymentProviderId : null,
                     PaymentStatusId = t.PaymentStatusId,
                     TransactionTrackingCode = p != null ? p.TransactionTrackingCode : null,
                     PaymentTrackingCode = p != null ? p.PaymentTrackingCode : null,
@@ -152,6 +161,8 @@ namespace Hydra.Order.Api.Services
                     Id = t.Id,
                     Amount = t.Amount,
                     CurrencyType = t.CurrencyType,
+                    PaymentMethodId = p != null ? p.PaymentMethodId : null,
+                    PaymentProviderId = p != null ? p.PaymentProviderId : null,
                     PaymentStatusId = t.PaymentStatusId,
                     TransactionTrackingCode = p != null ? p.TransactionTrackingCode : null,
                     PaymentTrackingCode = p != null ? p.PaymentTrackingCode : null,
@@ -174,9 +185,15 @@ namespace Hydra.Order.Api.Services
         public async Task<Result<PrepareCreditTopUpModel>> CreateTopUpAsync(int userId, CreateCreditTopUpRequest request)
         {
             var result = new Result<PrepareCreditTopUpModel>();
-            var amount = Math.Round(request.Amount, 0, MidpointRounding.AwayFromZero);
+            // Validate the active route before creating a pending purchase.
+            if (_gateway.Provider is not { } provider || request.CurrencyType != _gateway.Settings.Unit ||
+                (request.PaymentProviderId.HasValue && request.PaymentProviderId != provider))
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["OnlinePaymentsUnavailable"] };
 
-            if (amount < DefaultSetting.CREDIT_TOPUP_MIN_AMOUNT || amount > DefaultSetting.CREDIT_TOPUP_MAX_AMOUNT)
+            var amount = request.Amount;
+            if (!_gateway.Wallet.TopUp.Enabled)
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["WalletActionUnavailable"] };
+            if (!_gateway.Wallet.TopUp.Accepts(amount))
             {
                 result.Status = ResultStatusEnum.InvalidValidation;
                 result.Message = _localizer["CreditTopUpAmountOutOfRange"];
@@ -187,7 +204,7 @@ namespace Hydra.Order.Api.Services
             {
                 UserId = userId,
                 Amount = amount,
-                CurrencyType = DefaultSetting.DEFAULT_CURRENCY,
+                CurrencyType = _gateway.Settings.Unit,
                 PaymentStatusId = PaymentStatus.Pending,
                 CustomerIp = request.CustomerIp ?? string.Empty,
                 CreatedOnUtc = DateTime.UtcNow,
@@ -202,7 +219,7 @@ namespace Hydra.Order.Api.Services
                 amount,
                 user?.PhoneNumber,
                 user?.Email,
-                PaymentMethod.CreditCard,
+                provider,
                 PaymentPurpose.CreditTopUp,
                 creditTopUpId: topUp.Id);
 
@@ -238,7 +255,7 @@ namespace Hydra.Order.Api.Services
 
             var verify = await _paymentService.VerifyPayment(
                 new ConfirmOrderRequest { Authority = request.Authority },
-                PaymentPurpose.CreditTopUp);
+                PaymentPurpose.CreditTopUp, userId);
 
             if (verify.Data is null || verify.Data.CreditTopUpId is not int topUpId)
             {
@@ -251,7 +268,7 @@ namespace Hydra.Order.Api.Services
             }
 
             var topUp = await _queryRepository.Table<CreditTopUp>()
-                .FirstOrDefaultAsync(x => x.Id == topUpId && x.UserId == userId);
+                .FirstOrDefaultAsync(x => x.Id == topUpId && x.UserId == userId && x.PaymentId == verify.Data.PaymentId);
 
             if (topUp is null)
             {
@@ -262,11 +279,12 @@ namespace Hydra.Order.Api.Services
 
             if (topUp.PaymentStatusId == PaymentStatus.Paid)
             {
-                var balance = await GetBalanceAsync(userId);
+                var balance = await GetBalanceAsync(userId, topUp.CurrencyType);
                 result.Data = new VerifyCreditTopUpModel
                 {
                     TopUpId = topUp.Id,
                     Succeeded = true,
+                    CurrencyType = topUp.CurrencyType,
                     Amount = topUp.Amount,
                     AvailableBalance = balance.Data?.AvailableBalance ?? 0,
                     PaymentTrackingCode = verify.Data.PaymentTrackingCode,
@@ -287,6 +305,14 @@ namespace Hydra.Order.Api.Services
                 return result;
             }
 
+            // A repeated callback cannot issue a second card or credit the same purchase twice.
+            using var settlement = await _commandRepository.BeginTransactionAsync();
+            var claimed = await _queryRepository.Table<CreditTopUp>()
+                .Where(x => x.Id == topUp.Id && x.PaymentId == verify.Data.PaymentId && x.PaymentStatusId == PaymentStatus.Pending)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.PaymentStatusId, PaymentStatus.Paid));
+            if (claimed != 1)
+                return new() { Status = ResultStatusEnum.Failed, Message = _localizer["PaymentAlreadyProcessed"] };
+
             var refId = verify.Data.PaymentTrackingCode;
             topUp.PaymentStatusId = PaymentStatus.Paid;
             topUp.PaymentDateUtc = DateTime.UtcNow;
@@ -303,11 +329,13 @@ namespace Hydra.Order.Api.Services
                 return result;
             }
 
-            var after = await GetBalanceAsync(userId);
+            settlement.Commit();
+            var after = await GetBalanceAsync(userId, topUp.CurrencyType);
             result.Data = new VerifyCreditTopUpModel
             {
                 TopUpId = topUp.Id,
                 Succeeded = true,
+                CurrencyType = topUp.CurrencyType,
                 Amount = topUp.Amount,
                 AvailableBalance = after.Data?.AvailableBalance ?? 0,
                 PaymentTrackingCode = refId,
@@ -335,8 +363,8 @@ namespace Hydra.Order.Api.Services
                     (_localizer["AdminLabelTopUpId"].Value, topUp.Id.ToString()),
                     (_localizer["AdminLabelCustomer"].Value, display),
                     (_localizer["AdminLabelEmail"].Value, user?.Email ?? "-"),
-                    (_localizer["AdminLabelAmount"].Value, topUp.Amount.ToString("N0")),
-                    (_localizer["AdminLabelAvailableBalance"].Value, availableBalance.ToString("N0")),
+                    (_localizer["AdminLabelAmount"].Value, topUp.Amount.ToString(topUp.CurrencyType == CurrencyType.Toman ? "N0" : "N2")),
+                    (_localizer["AdminLabelAvailableBalance"].Value, availableBalance.ToString(topUp.CurrencyType == CurrencyType.Toman ? "N0" : "N2")),
                     (_localizer["AdminLabelPaymentRef"].Value, paymentTrackingCode ?? "-"),
                 ],
                 actorUserId: userId,
@@ -369,6 +397,8 @@ namespace Hydra.Order.Api.Services
         public async Task<Result<StoreCreditAccountModel>> RedeemGiftCardAsync(int userId, RedeemGiftCardToCreditRequest request)
         {
             var result = new Result<StoreCreditAccountModel>();
+            if (!_gateway.Wallet.AllowRedemption)
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["WalletActionUnavailable"] };
             var code = (request.Code ?? string.Empty).Trim().ToUpperInvariant();
             if (string.IsNullOrEmpty(code))
             {
@@ -412,6 +442,9 @@ namespace Hydra.Order.Api.Services
                 return result;
             }
 
+            // Do not redeem a card into a wallet denominated in another currency.
+            if (giftCard.CurrencyType != _gateway.Settings.Unit)
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["GiftCardCurrencyMismatch"] };
             var creditAmount = giftCard.RemainingValue;
 
             giftCard.RemainingValue = 0;
@@ -647,7 +680,9 @@ namespace Hydra.Order.Api.Services
                 return result;
 
             var amount = RoundMoney(reserve.Amount);
-            var account = await GetOrCreateAccountEntityAsync(userId);
+            // Settle the exact account that made the reservation even if the shop changed currency.
+            var account = await _queryRepository.Table<StoreCreditAccount>()
+                .SingleAsync(a => a.Id == reserve.StoreCreditAccountId && a.UserId == userId);
             if (account.ReservedBalance < amount)
             {
                 result.Status = ResultStatusEnum.Failed;
@@ -702,7 +737,9 @@ namespace Hydra.Order.Api.Services
                 return result;
 
             var amount = RoundMoney(reserve.Amount);
-            var account = await GetOrCreateAccountEntityAsync(userId);
+            // Settle the exact account that made the reservation even if the shop changed currency.
+            var account = await _queryRepository.Table<StoreCreditAccount>()
+                .SingleAsync(a => a.Id == reserve.StoreCreditAccountId && a.UserId == userId);
             if (account.ReservedBalance < amount)
             {
                 // Still restore available; clamp reserved to zero to avoid stuck state.
@@ -808,7 +845,9 @@ namespace Hydra.Order.Api.Services
                 return result;
 
             var amount = RoundMoney(reserve.Amount);
-            var account = await GetOrCreateAccountEntityAsync(userId);
+            // Settle the exact account that made the reservation even if the shop changed currency.
+            var account = await _queryRepository.Table<StoreCreditAccount>()
+                .SingleAsync(a => a.Id == reserve.StoreCreditAccountId && a.UserId == userId);
             if (account.ReservedBalance < amount)
             {
                 result.Status = ResultStatusEnum.Failed;
@@ -863,7 +902,9 @@ namespace Hydra.Order.Api.Services
                 return result;
 
             var amount = RoundMoney(reserve.Amount);
-            var account = await GetOrCreateAccountEntityAsync(userId);
+            // Settle the exact account that made the reservation even if the shop changed currency.
+            var account = await _queryRepository.Table<StoreCreditAccount>()
+                .SingleAsync(a => a.Id == reserve.StoreCreditAccountId && a.UserId == userId);
             if (account.ReservedBalance < amount)
                 amount = RoundMoney(Math.Min(amount, account.ReservedBalance));
 
@@ -894,10 +935,13 @@ namespace Hydra.Order.Api.Services
             CreateCreditWithdrawalRequest request)
         {
             var result = new Result<CreditWithdrawalRequestModel>();
-            var amount = Math.Round(Math.Max(0, request.Amount), 0, MidpointRounding.AwayFromZero);
-
-            if (amount < DefaultSetting.CREDIT_WITHDRAWAL_MIN_AMOUNT ||
-                amount > DefaultSetting.CREDIT_WITHDRAWAL_MAX_AMOUNT)
+            // The existing bank payout workflow only supports toman withdrawals.
+            if (_gateway.Settings.Unit != CurrencyType.Toman)
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["WithdrawalRequiresToman"] };
+            if (!_gateway.Wallet.Withdrawal.Enabled)
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["WalletActionUnavailable"] };
+            var amount = request.Amount;
+            if (!_gateway.Wallet.Withdrawal.Accepts(amount))
             {
                 result.Status = ResultStatusEnum.InvalidValidation;
                 result.Message = _localizer["CreditWithdrawalAmountInvalid"];
@@ -1053,6 +1097,9 @@ namespace Hydra.Order.Api.Services
                 .Take(take)
                 .Select(payment => new AdminUserPaymentAccountModel
                 {
+                    CurrencyType = payment.Order != null ? payment.Order.UserCurrencyType :
+                        payment.CreditTopUp != null ? payment.CreditTopUp.CurrencyType :
+                        payment.GiftCardPurchase != null ? payment.GiftCardPurchase.CurrencyType : CurrencyType.None,
                     Purpose = payment.Purpose,
                     Id = payment.Id,
                     OrderId = payment.OrderId,
@@ -1178,7 +1225,15 @@ namespace Hydra.Order.Api.Services
             string? reference)
         {
             var result = new Result();
-            var account = await GetOrCreateAccountEntityAsync(userId);
+            // Use the original purchase currency for delayed callbacks and refunds.
+            var currency = topUpId.HasValue
+                ? await _queryRepository.Table<CreditTopUp>().Where(t => t.Id == topUpId && t.UserId == userId)
+                    .Select(t => t.CurrencyType).SingleAsync()
+                : orderId.HasValue
+                    ? await _queryRepository.Table<Ecommerce.Core.Domain.Order>().Where(o => o.Id == orderId && o.UserId == userId)
+                        .Select(o => o.UserCurrencyType).SingleAsync()
+                    : _gateway.Settings.Unit;
+            var account = await GetOrCreateAccountEntityAsync(userId, currency);
 
             account.AvailableBalance = RoundMoney(account.AvailableBalance + amount);
             account.UpdatedOnUtc = DateTime.UtcNow;
@@ -1229,10 +1284,11 @@ namespace Hydra.Order.Api.Services
         private async Task<CreditWithdrawalRequestModel?> MapWithdrawalAsync(int id) =>
             await QueryWithdrawalModels().FirstOrDefaultAsync(x => x.Id == id);
 
-        private async Task<StoreCreditAccount> GetOrCreateAccountEntityAsync(int userId)
+        private async Task<StoreCreditAccount> GetOrCreateAccountEntityAsync(int userId, CurrencyType? currency = null)
         {
+            var unit = currency ?? _gateway.Settings.Unit;
             var account = await _queryRepository.Table<StoreCreditAccount>()
-                .FirstOrDefaultAsync(x => x.UserId == userId);
+                .FirstOrDefaultAsync(x => x.UserId == userId && x.CurrencyType == unit);
 
             if (account is not null)
                 return account;
@@ -1240,6 +1296,7 @@ namespace Hydra.Order.Api.Services
             var now = DateTime.UtcNow;
             account = new StoreCreditAccount
             {
+                CurrencyType = unit,
                 UserId = userId,
                 AvailableBalance = 0,
                 ReservedBalance = 0,
@@ -1256,7 +1313,7 @@ namespace Hydra.Order.Api.Services
             var result = new Result<PaginatedList<AdminStoreCreditAccountListModel>>();
 
             var list = await (
-                from a in _queryRepository.Table<StoreCreditAccount>()
+                from a in _queryRepository.Table<StoreCreditAccount>().Where(a => a.CurrencyType == _gateway.Settings.Unit)
                 join user in _queryRepository.Table<User>() on a.UserId equals user.Id
                 select new AdminStoreCreditAccountListModel
                 {
@@ -1265,6 +1322,7 @@ namespace Hydra.Order.Api.Services
                     UserName = user.Name,
                     UserEmail = user.Email,
                     UserAvatar = user.Avatar,
+                    CurrencyType = a.CurrencyType,
                     AvailableBalance = a.AvailableBalance,
                     ReservedBalance = a.ReservedBalance,
                     CreatedOnUtc = a.CreatedOnUtc,
@@ -1299,6 +1357,8 @@ namespace Hydra.Order.Api.Services
                     UserEmail = user.Email,
                     Amount = t.Amount,
                     CurrencyType = t.CurrencyType,
+                    PaymentMethodId = p != null ? p.PaymentMethodId : null,
+                    PaymentProviderId = p != null ? p.PaymentProviderId : null,
                     PaymentStatusId = t.PaymentStatusId,
                     TransactionTrackingCode = p != null ? p.TransactionTrackingCode : null,
                     PaymentTrackingCode = p != null ? p.PaymentTrackingCode : null,
@@ -1338,6 +1398,8 @@ namespace Hydra.Order.Api.Services
                     UserEmail = user.Email,
                     Amount = t.Amount,
                     CurrencyType = t.CurrencyType,
+                    PaymentMethodId = p != null ? p.PaymentMethodId : null,
+                    PaymentProviderId = p != null ? p.PaymentProviderId : null,
                     PaymentStatusId = t.PaymentStatusId,
                     TransactionTrackingCode = p != null ? p.TransactionTrackingCode : null,
                     PaymentTrackingCode = p != null ? p.PaymentTrackingCode : null,
@@ -1375,7 +1437,7 @@ namespace Hydra.Order.Api.Services
             }
 
             var account = await _queryRepository.Table<StoreCreditAccount>()
-                .FirstOrDefaultAsync(a => a.UserId == userId);
+                .FirstOrDefaultAsync(a => a.UserId == userId && a.CurrencyType == _gateway.Settings.Unit);
 
             var model = new AdminStoreCreditAccountModel
             {
@@ -1383,6 +1445,7 @@ namespace Hydra.Order.Api.Services
                 UserName = user.Name,
                 UserEmail = user.Email,
                 UserAvatar = user.Avatar,
+                CurrencyType = account?.CurrencyType ?? _gateway.Settings.Unit,
                 AvailableBalance = account?.AvailableBalance ?? 0,
                 ReservedBalance = account?.ReservedBalance ?? 0,
                 AccountId = account?.Id,
@@ -1430,6 +1493,8 @@ namespace Hydra.Order.Api.Services
                     UserEmail = userRow.Email,
                     Amount = t.Amount,
                     CurrencyType = t.CurrencyType,
+                    PaymentMethodId = p != null ? p.PaymentMethodId : null,
+                    PaymentProviderId = p != null ? p.PaymentProviderId : null,
                     PaymentStatusId = t.PaymentStatusId,
                     TransactionTrackingCode = p != null ? p.TransactionTrackingCode : null,
                     PaymentTrackingCode = p != null ? p.PaymentTrackingCode : null,
@@ -1446,6 +1511,7 @@ namespace Hydra.Order.Api.Services
 
         private static StoreCreditAccountModel Map(StoreCreditAccount account) => new()
         {
+            CurrencyType = account.CurrencyType,
             UserId = account.UserId,
             AvailableBalance = account.AvailableBalance,
             ReservedBalance = account.ReservedBalance,

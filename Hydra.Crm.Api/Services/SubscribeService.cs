@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using Hydra.Crm.Core.Interfaces.Settings;
+using System.Net;
 using Hydra.Crm.Core.Domain.Subscribe;
 using Hydra.Crm.Core.Interfaces;
 using Hydra.Crm.Core.Models.Subscribe;
@@ -26,7 +27,10 @@ namespace Hydra.Crm.Api.Services
         private readonly IConfiguration _configuration;
         private readonly ILogger<SubscribeService> _logger;
 
+        private readonly ISubscriptionSettingService _subscriptions;
+
         public SubscribeService(
+            ISubscriptionSettingService subscriptions,
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
             IStringLocalizer<SharedResource> sharedlocalizer,
@@ -35,6 +39,7 @@ namespace Hydra.Crm.Api.Services
             ILogger<SubscribeService> logger)
         {
             _sharedlocalizer = sharedlocalizer;
+            _subscriptions = subscriptions;
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
             _emailService = emailService;
@@ -73,7 +78,7 @@ namespace Hydra.Crm.Api.Services
 
                 var subscribe = new Subscribe()
                 {
-                    SubscribeLabelId = subscribeUser.SubscribeLabelId ?? DefaultSetting.DEFAULT_SUBSCRIBE_LABEL,
+                    SubscribeLabelId = subscribeUser.SubscribeLabelId ?? _subscriptions.Current.DefaultLabelId,
                     Email = email,
                     InsertDate = DateTime.UtcNow
                 };

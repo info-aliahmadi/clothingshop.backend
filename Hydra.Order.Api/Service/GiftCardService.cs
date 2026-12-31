@@ -1,3 +1,4 @@
+using Hydra.Kernel.Enums;
 using System.Security.Cryptography;
 using Hydra.Auth.Domain;
 using Hydra.Ecommerce.Core.Domain;
@@ -24,6 +25,7 @@ namespace Hydra.Order.Api.Services
     {
         private readonly IQueryRepository _queryRepository;
         private readonly ICommandRepository _commandRepository;
+        private readonly CheckoutGateway _gateway;
         private readonly IPaymentService _paymentService;
         private readonly IAdminNotificationService _adminNotificationService;
         private readonly ICustomerNotificationService _customerNotificationService;
@@ -32,6 +34,7 @@ namespace Hydra.Order.Api.Services
         public GiftCardService(
             IQueryRepository queryRepository,
             ICommandRepository commandRepository,
+            CheckoutGateway gateway,
             IPaymentService paymentService,
             IAdminNotificationService adminNotificationService,
             ICustomerNotificationService customerNotificationService,
@@ -39,6 +42,7 @@ namespace Hydra.Order.Api.Services
         {
             _queryRepository = queryRepository;
             _commandRepository = commandRepository;
+            _gateway = gateway;
             _paymentService = paymentService;
             _adminNotificationService = adminNotificationService;
             _customerNotificationService = customerNotificationService;
@@ -48,9 +52,16 @@ namespace Hydra.Order.Api.Services
         public async Task<Result<PrepareGiftCardPaymentModel>> PurchaseAsync(int userId, PurchaseGiftCardRequest request)
         {
             var result = new Result<PrepareGiftCardPaymentModel>();
-            var amount = Math.Round(request.Amount, 0, MidpointRounding.AwayFromZero);
+            // Validate the active route before creating a pending purchase.
+            if (_gateway.Provider is not { } provider || request.CurrencyType != _gateway.Settings.Unit ||
+                (request.PaymentProviderId.HasValue && request.PaymentProviderId != provider))
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["OnlinePaymentsUnavailable"] };
 
-            if (amount < DefaultSetting.GIFT_CARD_MIN_AMOUNT || amount > DefaultSetting.GIFT_CARD_MAX_AMOUNT)
+            var amount = request.Amount;
+            if (!_gateway.Wallet.GiftCard.Enabled ||
+                (!_gateway.Wallet.AllowEmailDelivery && !string.IsNullOrWhiteSpace(request.RecipientEmail)))
+                return new() { Status = ResultStatusEnum.InvalidValidation, Message = _localizer["WalletActionUnavailable"] };
+            if (!_gateway.Wallet.GiftCard.Accepts(amount))
             {
                 result.Status = ResultStatusEnum.InvalidValidation;
                 result.Message = _localizer["GiftCardAmountOutOfRange"];
@@ -61,7 +72,7 @@ namespace Hydra.Order.Api.Services
             {
                 UserId = userId,
                 Amount = amount,
-                CurrencyType = DefaultSetting.DEFAULT_CURRENCY,
+                CurrencyType = _gateway.Settings.Unit,
                 PaymentStatusId = PaymentStatus.Pending,
                 RecipientEmail = string.IsNullOrWhiteSpace(request.RecipientEmail)
                     ? null
@@ -82,7 +93,7 @@ namespace Hydra.Order.Api.Services
                 amount,
                 user?.PhoneNumber,
                 user?.Email,
-                PaymentMethod.CreditCard,
+                provider,
                 PaymentPurpose.GiftCardPurchase,
                 giftCardPurchaseId: purchase.Id);
 
@@ -120,7 +131,7 @@ namespace Hydra.Order.Api.Services
 
             var verify = await _paymentService.VerifyPayment(
                 new ConfirmOrderRequest { Authority = request.Authority },
-                PaymentPurpose.GiftCardPurchase);
+                PaymentPurpose.GiftCardPurchase, userId);
 
             if (verify.Data is null || verify.Data.GiftCardPurchaseId is not int purchaseId)
             {
@@ -133,7 +144,7 @@ namespace Hydra.Order.Api.Services
             }
 
             var purchase = await _queryRepository.Table<GiftCardPurchase>()
-                .FirstOrDefaultAsync(x => x.Id == purchaseId && x.UserId == userId);
+                .FirstOrDefaultAsync(x => x.Id == purchaseId && x.UserId == userId && x.PaymentId == verify.Data.PaymentId);
 
             if (purchase is null)
             {
@@ -169,6 +180,14 @@ namespace Hydra.Order.Api.Services
                 return result;
             }
 
+            // A repeated callback cannot issue a second card or credit the same purchase twice.
+            using var settlement = await _commandRepository.BeginTransactionAsync();
+            var claimed = await _queryRepository.Table<GiftCardPurchase>()
+                .Where(x => x.Id == purchase.Id && x.PaymentId == verify.Data.PaymentId && x.PaymentStatusId == PaymentStatus.Pending)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.PaymentStatusId, PaymentStatus.Paid));
+            if (claimed != 1)
+                return new() { Status = ResultStatusEnum.Failed, Message = _localizer["PaymentAlreadyProcessed"] };
+
             var giftCard = new GiftCard
             {
                 Code = await GenerateUniqueCodeAsync(),
@@ -180,8 +199,8 @@ namespace Hydra.Order.Api.Services
                 PurchaseId = purchase.Id,
                 RecipientEmail = purchase.RecipientEmail,
                 RecipientMessage = purchase.RecipientMessage,
-                ExpiresOnUtc = DefaultSetting.GIFT_CARD_EXPIRY_MONTHS > 0
-                    ? DateTime.UtcNow.AddMonths(DefaultSetting.GIFT_CARD_EXPIRY_MONTHS)
+                ExpiresOnUtc = _gateway.Wallet.ExpirationMonths > 0
+                    ? DateTime.UtcNow.AddMonths(_gateway.Wallet.ExpirationMonths)
                     : null,
                 CreatedOnUtc = DateTime.UtcNow,
             };
@@ -196,6 +215,7 @@ namespace Hydra.Order.Api.Services
             _commandRepository.Update(purchase);
             await _commandRepository.SaveChangesAsync();
 
+            settlement.Commit();
             await NotifyGiftCardPurchasedAsync(userId, giftCard, purchase, verify.Data.PaymentTrackingCode);
 
             result.Data = new VerifyGiftCardPurchaseModel
@@ -227,7 +247,7 @@ namespace Hydra.Order.Api.Services
                     (_localizer["AdminLabelPurchaseId"].Value, purchase.Id.ToString()),
                     (_localizer["AdminLabelBuyer"].Value, buyerName),
                     (_localizer["AdminLabelEmail"].Value, buyer?.Email ?? "-"),
-                    (_localizer["AdminLabelAmount"].Value, giftCard.InitialValue.ToString("N0")),
+                    (_localizer["AdminLabelAmount"].Value, giftCard.InitialValue.ToString(giftCard.CurrencyType == CurrencyType.Toman ? "N0" : "N2")),
                     (_localizer["AdminLabelRecipientEmail"].Value, giftCard.RecipientEmail ?? "-"),
                     (_localizer["AdminLabelPaymentRef"].Value, paymentTrackingCode ?? "-"),
                 ],
@@ -400,6 +420,8 @@ namespace Hydra.Order.Api.Services
                     PurchasedByUserEmail = buyer.Email,
                     PurchasedByUserAvatar = buyer.Avatar,
                     PurchaseId = g.PurchaseId,
+                    PaymentMethodId = pay != null ? pay.PaymentMethodId : null,
+                    PaymentProviderId = pay != null ? pay.PaymentProviderId : null,
                     PurchasePaymentStatusId = purchase != null ? purchase.PaymentStatusId : null,
                     PaymentTrackingCode = pay != null ? pay.PaymentTrackingCode : null,
                     TransactionTrackingCode = pay != null ? pay.TransactionTrackingCode : null,
@@ -468,6 +490,8 @@ namespace Hydra.Order.Api.Services
                     PurchasedByUserEmail = buyer.Email,
                     PurchasedByUserAvatar = buyer.Avatar,
                     PurchaseId = g.PurchaseId,
+                    PaymentMethodId = pay != null ? pay.PaymentMethodId : null,
+                    PaymentProviderId = pay != null ? pay.PaymentProviderId : null,
                     PurchasePaymentStatusId = purchase != null ? purchase.PaymentStatusId : null,
                     PaymentTrackingCode = pay != null ? pay.PaymentTrackingCode : null,
                     TransactionTrackingCode = pay != null ? pay.TransactionTrackingCode : null,
@@ -613,6 +637,8 @@ namespace Hydra.Order.Api.Services
                 Id = purchase.Id,
                 Amount = purchase.Amount,
                 CurrencyType = purchase.CurrencyType,
+                PaymentMethodId = purchase.Payment?.PaymentMethodId,
+                PaymentProviderId = purchase.Payment?.PaymentProviderId,
                 PaymentStatusId = purchase.PaymentStatusId,
                 TransactionTrackingCode = purchase.Payment?.TransactionTrackingCode,
                 PaymentTrackingCode = purchase.Payment?.PaymentTrackingCode,

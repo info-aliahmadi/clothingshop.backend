@@ -21,6 +21,8 @@ public sealed class ProductAttributeTypeConfiguration : IEntityTypeConfiguration
         entity.HasData(Enum.GetValues<AttributeType>().Where(type => type != AttributeType.Color).Select(type => new ProductAttributeType
         {
             Id = (int)type,
+            IsVariant = type == AttributeType.Size,
+            Filterable = type is AttributeType.Size or AttributeType.Gender or AttributeType.AgeRange or AttributeType.Occasion,
             Key = type.ToString().ToLowerInvariant(),
             DisplayName = type.ToString(),
             DisplayOrder = (int)type

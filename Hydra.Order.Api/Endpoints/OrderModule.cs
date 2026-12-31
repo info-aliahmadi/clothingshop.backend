@@ -1,3 +1,13 @@
+using Hydra.Order.Core.Interfaces.Shipping;
+using Hydra.Infrastructure.Setting;
+using Hydra.Kernel.Setting.Interface;
+using Hydra.Order.Core.Interfaces.Settings;
+using Hydra.Order.Api.Services.Settings;
+using Hydra.Common.Core.Constants;
+using Hydra.Order.Api.Services.Shipping;
+using Microsoft.Extensions.Options;
+using Hydra.Kernel.Api;
+using Hydra.Order.Core.Models.Paypal;
 using Hydra.Ecommerce.Core.Constants;
 using Hydra.Infrastructure.ModuleExtension;
 using Hydra.Infrastructure.Security.Extension;
@@ -5,6 +15,9 @@ using Hydra.Order.Api.Handler;
 using Hydra.Order.Api.Jobs;
 using Hydra.Order.Api.Services;
 using Hydra.Order.Core.Interfaces;
+using Hydra.Order.Core.Interfaces.Paypal;
+using Hydra.Order.Core.Models;
+using Microsoft.AspNetCore.Http;
 using Hydra.Order.Core.Interfaces.Zarinpal;
 using Hydra.Order.Core.Models.Zarinpal;
 using Hydra.Payment.Api.Services;
@@ -20,11 +33,56 @@ namespace Hydra.Order.Api.Endpoints
         private const string API_SCHEMA = "/Order";
 
 
+        // Each gateway needs its own base address, even when both resolve in one checkout.
+        private static IHttpClientBuilder AddGatewayClient<TClient, TOptions>(
+            IServiceCollection services, IConfigurationSection section)
+            where TOptions : class, IPaymentProviderOptions
+        {
+            // Checkout and the gateway client share the same request-scoped options instance.
+            services.Configure<TOptions>(section);
+            services.AddScoped<IPaymentProviderOptions>(sp => sp.GetRequiredService<IOptionsSnapshot<TOptions>>().Value);
+
+            var key = typeof(TClient).Name;
+            services.AddKeyedScoped<IApiClient>(key, (provider, _) =>
+                new ApiClient(provider.GetRequiredKeyedService<HttpClient>(key)));
+            return services.AddHttpClient(key).AddAsKeyed();
+        }
+
         public IServiceCollection RegisterModules(IServiceCollection services, IConfiguration configuration)
         {
-            // Zarinpal configuration
-            services.Configure<ZarinpalOptions>(
-                configuration.GetSection("Authentication:Payment:Zarinpal"));
+            services.AddFeatureSetting<IGiftWrapSettingService, GiftWrapSettingService>();
+            services.AddFeatureSetting<IAbandonedCartSettingService, AbandonedCartSettingService>();
+            services.AddFeatureSetting<IOrderPolicySettingService, OrderPolicySettingService>();
+            services.AddFeatureSetting<IPaymentSettingService, PaymentSettingService>();
+            services.AddScoped<PaymentProviderCatalog>();
+            var payment = configuration.GetSection(PaymentSettingService.Section);
+            services.Configure<CheckoutSettings>(payment);
+            // Keep shop amounts request-scoped. Provider credentials remain configuration-only.
+            services.AddOptions<CheckoutSettings>().Configure<IShopSettingService, IGiftWrapSettingService, IPaymentSettingService>(
+                (options, shop, wrapping, selection) =>
+                {
+                    options.Provider = selection.Current.Provider;
+                    options.Currency = shop.Current.DefaultCurrency;
+                    var gift = wrapping.Current;
+                    options.GiftWrapEnabled = gift.Enabled && gift.Currency == options.Currency;
+                    options.GiftWrapAmount = options.GiftWrapEnabled ? gift.Amount : 0;
+                });
+            services.AddFeatureSetting<IWalletSettingService, WalletSettingService>();
+            services.AddFeatureSetting<IGiftCardSettingService, GiftCardSettingService>();
+            services.AddFeatureSetting<IShippingSettingService, ShippingSettingService>();
+            services.AddScoped<IShippingCalculator, ShippingCalculator>();
+            services.AddScoped<CheckoutGateway>();
+            // Reject redirects so authentication stays on the configured PayPal API host.
+            AddGatewayClient<PaypalClientService, PayPalOptions>(services, payment.GetSection("PayPal"))
+                .ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(25))
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+                {
+                    AllowAutoRedirect = false,
+                    UseCookies = false
+                });
+            services.AddScoped<IPaypalClientService, PaypalClientService>();
+
+            AddGatewayClient<ZarinpalClientService, ZarinpalOptions>(services, payment.GetSection("Zarinpal"));
             services.AddScoped<IZarinpalClientService, ZarinpalClientService>();
 
             services.AddScoped<IOrderService, OrderService>();
@@ -47,6 +105,44 @@ namespace Hydra.Order.Api.Endpoints
 
         public IEndpointRouteBuilder MapEndpoints(IEndpointRouteBuilder endpoints)
         {
+            // Guests can preview amounts before login without receiving payment credentials.
+            endpoints.MapGet(API_SCHEMA + "/Wallet", (CheckoutGateway gateway) =>
+                Results.Ok(new Hydra.Kernel.GeneralModels.Result<object>
+                {
+                    Data = new { Currency = gateway.Settings.Unit, gateway.Wallet }
+                })).AllowAnonymous();
+
+            var wallet = endpoints.MapGroup(API_SCHEMA + "/WalletSettings")
+                .RequireAuthorization().RequirePermission(SettingPermissionTypes.SETTING_PAYMENT_MANAGEMENT);
+            wallet.MapGet("", WalletSettingsHandler.Get);
+            wallet.MapPost("/Wallet", WalletSettingsHandler.SaveWallet);
+            wallet.MapPost("/GiftCard", WalletSettingsHandler.SaveCard);
+            wallet.MapPost("/Reset", WalletSettingsHandler.Reset);
+
+            var paymentSettings = endpoints.MapGroup(API_SCHEMA + "/PaymentSettings")
+                .RequireAuthorization().RequirePermission(SettingPermissionTypes.SETTING_PAYMENT_MANAGEMENT);
+            paymentSettings.MapGet("", PaymentSettingsHandler.Get);
+            paymentSettings.MapPost("", PaymentSettingsHandler.Save);
+            paymentSettings.MapPost("/Reset", PaymentSettingsHandler.Reset);
+
+            endpoints.MapGet(API_SCHEMA + "/ShippingSettings", ShippingSettingsHandler.Get)
+                .RequireAuthorization().RequirePermission(SettingPermissionTypes.SETTING_SHIPPING_MANAGEMENT);
+            endpoints.MapPost(API_SCHEMA + "/ShippingSettings/Reset", ShippingSettingsHandler.Reset)
+                .RequireAuthorization().RequirePermission(SettingPermissionTypes.SETTING_SHIPPING_MANAGEMENT);
+            endpoints.MapPost(API_SCHEMA + "/ShippingSettings", ShippingSettingsHandler.Save)
+                .RequireAuthorization().RequirePermission(SettingPermissionTypes.SETTING_SHIPPING_MANAGEMENT);
+
+            // Guest carts need the rate before sign-in. Keep payment settings out of this response.
+            endpoints.MapGet(API_SCHEMA + "/Shipping", (CheckoutGateway gateway) =>
+                Results.Ok(gateway.PublicShipping())).AllowAnonymous();
+
+            // A cached checkout selection can go stale when an operator changes the active gateway.
+            endpoints.MapGet(API_SCHEMA + "/CheckoutGateway", (CheckoutGateway gateway, HttpResponse response) =>
+            {
+                response.Headers.CacheControl = "no-store";
+                return Results.Ok(gateway.PublicSettings());
+            }).RequireAuthorization();
+
             // HOME PAGE API'S
 
             // User-facing shopping cart & wishlist endpoints (authenticated, user operates on own data)

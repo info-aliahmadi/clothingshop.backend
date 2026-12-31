@@ -29,7 +29,6 @@ namespace Hydra.Auth.Api.Endpoints
         {
 
             endpoints.MapGet(API_SCHEMA + "/test", AccountHandler.Test).AllowAnonymous();
-            endpoints.MapGet(API_SCHEMA + "/initialize", AccountHandler.InitializeHandler).AllowAnonymous();
 
             endpoints.MapPost(API_SCHEMA + "/login", AccountHandler.LoginHandler).AllowAnonymous();
             endpoints.MapPost(API_SCHEMA + "/Register", AccountHandler.RegisterHandler).AllowAnonymous();

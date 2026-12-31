@@ -7,10 +7,15 @@ namespace Hydra.Order.Core.Models
     public class CreateOrderRequest
     {
         public int? AddressId { get; set; }
+        public string? ShippingRevision { get; set; }
         public ShippingMethod? ShippingMethodId { get; set; }
         public bool PayShippingNow { get; set; } = true;
 
-        public PaymentMethod PaymentMethodId { get; set; }
+        /// <summary>Omit to use the active gateway. A supplied value must still match at placement.</summary>
+        public PaymentMethod? PaymentMethodId { get; set; }
+
+        /// <summary>Online processor selected at checkout. Offline methods have no provider.</summary>
+        public PaymentProvider? PaymentProviderId { get; set; }
 
         [MaxLength(InputLengthLimits.OrderNote)]
         public string? OrderNote { get; set; }
@@ -25,8 +30,9 @@ namespace Hydra.Order.Core.Models
         public decimal StoreCreditAmount { get; set; }
 
         /// <summary>
-        /// Request gift wrapping. Fee comes from <see cref="Hydra.Kernel.DefaultSetting"/> when charging is enabled.
+        /// Request gift wrapping. Checkout applies the configured wrapping fee.
         /// </summary>
+        public decimal? ExpectedGiftWrapAmount { get; set; }
         public bool GiftWrap { get; set; }
 
         [MaxLength(200)]

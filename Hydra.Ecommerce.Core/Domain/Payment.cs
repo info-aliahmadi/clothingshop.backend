@@ -5,7 +5,7 @@ using Hydra.Kernel.Data;
 namespace Hydra.Ecommerce.Core.Domain;
 
 /// <summary>
-/// Shared ZarinPal (gateway) payment ledger for orders, credit top-ups, and gift-card purchases.
+/// Shared gateway payment ledger for orders, credit top-ups, and gift-card purchases.
 /// </summary>
 public class Payment : BaseEntity<int>
 {
@@ -29,13 +29,19 @@ public class Payment : BaseEntity<int>
 
     public decimal Amount { get; set; }
 
+    /// <summary>Provider order ID or Zarinpal authority used to find this attempt on return.</summary>
     public string? TransactionTrackingCode { get; set; }
 
+    /// <summary>Receipt issued after verification, such as the PayPal capture ID.</summary>
     public string? PaymentTrackingCode { get; set; }
 
     public DateTime? PaymentDateUtc { get; set; }
 
-    public PaymentMethod? PaymentTypeId { get; set; }
+    /// <summary>Payment channel, nullable for historical attempts.</summary>
+    public PaymentMethod? PaymentMethodId { get; set; }
+
+    /// <summary>Online processor selected at checkout. Offline methods have no provider.</summary>
+    public PaymentProvider? PaymentProviderId { get; set; }
 
     public PaymentStatus? Status { get; set; }
 

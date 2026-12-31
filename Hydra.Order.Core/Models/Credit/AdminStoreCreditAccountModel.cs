@@ -1,6 +1,7 @@
+using Hydra.Kernel.Enums;
 namespace Hydra.Order.Core.Models.Credit
 {
-    /// <summary>Admin wallet list row (one account per user).</summary>
+    /// <summary>Admin wallet list row (one account per user in the shop currency).</summary>
     public class AdminStoreCreditAccountListModel
     {
         public int AccountId { get; set; }
@@ -8,6 +9,7 @@ namespace Hydra.Order.Core.Models.Credit
         public string? UserName { get; set; }
         public string? UserEmail { get; set; }
         public string? UserAvatar { get; set; }
+        public CurrencyType CurrencyType { get; set; }
         public decimal AvailableBalance { get; set; }
         public decimal ReservedBalance { get; set; }
         public DateTime CreatedOnUtc { get; set; }
@@ -22,6 +24,7 @@ namespace Hydra.Order.Core.Models.Credit
         public string? UserName { get; set; }
         public string? UserEmail { get; set; }
         public string? UserAvatar { get; set; }
+        public CurrencyType CurrencyType { get; set; }
         public decimal AvailableBalance { get; set; }
         public decimal ReservedBalance { get; set; }
         public DateTime? CreatedOnUtc { get; set; }

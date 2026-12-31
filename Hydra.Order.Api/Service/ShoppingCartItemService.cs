@@ -165,6 +165,8 @@ namespace Hydra.Order.Api.Services
                     ProductVariantId = item.ProductVariantId,
                     Variant = new ProductVariantDisplayModel()
                     {
+                        // The cart can be restored without the product page, so include the original price currency.
+                        CurrencyType = item.ProductVariant.Product.CurrencyType,
                         Id = item.ProductVariant.Id,
                         SKU = item.ProductVariant.SKU,
                         ProductId = item.ProductVariant.ProductId,
