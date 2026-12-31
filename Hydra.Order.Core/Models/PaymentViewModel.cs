@@ -45,7 +45,7 @@ namespace Hydra.Order.Core.Models
         /// <summary>
         /// 
         /// </summary>
-        public string PaymentTypeTitle => PaymentMethodId.HasValue ? ((PaymentMethod)PaymentMethodId).GetDisplayName() : string.Empty;
+        public string PaymentTypeTitle => PaymentMethodId.HasValue ? ((PaymentMethod)PaymentMethodId).ToString() : string.Empty;
 
         /// <summary>
         /// 
